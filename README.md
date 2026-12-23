@@ -4,7 +4,7 @@ A mod for **Transport Fever 2** that tells you when vehicles are stuck, why, and
 
 [English](#english) · [Deutsch](#deutsch) · [Development](#development)
 
-> **Status:** tested in the game on a small map, not yet on a large one. See the open points in [CLAUDE.md](CLAUDE.md).
+> **Status:** tested in the game on a small map and on a large one (95,000 residents, 494 vehicles). See the open points in [CLAUDE.md](CLAUDE.md).
 
 ## English
 
@@ -21,7 +21,7 @@ If a vehicle stands still outside a station for an unusually long time, a red bu
 | Report after | Automatic, or 1 / 2 / 3 / 5 / 10 minutes of game time at normal speed | Automatic |
 | Vehicles | All / Trains only | All |
 
-**Automatic** measures how long the vehicles of each line usually wait and reports a vehicle once it has been standing for two and a half times as long, but never before 1 minute and always after 5. Lines without enough measurements use 90 seconds. Measuring starts again after loading a game.
+**Automatic** measures how long the vehicles of each line usually wait and reports a vehicle once it has been standing for two and a half times as long, but never before 1 minute and always after 5. Lines without enough measurements use 90 seconds. A single road vehicle waiting for a free place at a station is normal and only reported when others are stuck behind it; choose a fixed time to see those too. Measuring starts again after loading a game.
 
 **Which causes can be recognised**
 
@@ -30,7 +30,7 @@ If a vehicle stands still outside a station for an unusually long time, a red bu
 | Cannot find a path | yes | yes | yes |
 | Waiting behind another vehicle | yes, if the other train is on its route | estimated, only close behind | no |
 | Blocking each other | yes | rarely | no |
-| Blocked by a vehicle you stopped | yes | yes, only close behind | no |
+| Blocked by a vehicle stopped by you or a mod (e.g. a timetable) | yes | yes, only close behind | no |
 | Blocked by a vehicle at a station | yes | no | no |
 | Waiting for a free place at the station | no | yes | no |
 | Waiting for a clear track | whenever none of the others applies | – | – |
@@ -54,7 +54,7 @@ Steht ein Fahrzeug außerhalb einer Station ungewöhnlich lange, erscheint oben 
 | Melden nach | Automatisch oder 1 / 2 / 3 / 5 / 10 Minuten Spielzeit bei normaler Geschwindigkeit | Automatisch |
 | Fahrzeuge | Alle / Nur Züge | Alle |
 
-**Automatisch** misst je Linie, wie lange Fahrzeuge üblicherweise warten, und meldet ab dem Zweieinhalbfachen, frühestens nach 1 und spätestens nach 5 Minuten. Solange eine Linie noch kaum gemessen ist, gelten 90 Sekunden. Nach dem Laden beginnt die Messung neu.
+**Automatisch** misst je Linie, wie lange Fahrzeuge üblicherweise warten, und meldet ab dem Zweieinhalbfachen, frühestens nach 1 und spätestens nach 5 Minuten. Solange eine Linie noch kaum gemessen ist, gelten 90 Sekunden. Wartet ein einzelnes Straßenfahrzeug auf einen freien Platz an der Station, ist das normal und wird nur gemeldet, wenn dahinter andere festhängen. Mit einer festen Zeit siehst du auch diese. Nach dem Laden beginnt die Messung neu.
 
 **Welche Ursachen erkennbar sind**
 

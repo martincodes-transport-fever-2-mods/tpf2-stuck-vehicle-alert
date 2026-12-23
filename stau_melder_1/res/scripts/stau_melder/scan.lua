@@ -116,36 +116,42 @@ local function trainAhead(id)
 			tracks[#tracks + 1] = track
 		end
 	end
-	local function other(list)
+	-- Fragt die ersten count Gleisstuecke ab: ein fremder Zug darauf und wie viele es sind.
+	-- Auf grossen Karten kostet jede Abfrage 1 bis 2 ms, egal wie viele Stuecke
+	local function others(count)
+		local list, first, number = {}, nil, 0
+		for i = 1, count do list[i] = tracks[i] end
 		local found = api.engine.system.transportVehicleSystem.getVehicles(list, false)
 		for i = 1, #found do
-			if found[i] ~= id then return found[i] end
+			if found[i] ~= id then first, number = first or found[i], number + 1 end
 		end
+		return first, number
 	end
-	-- Eine Abfrage fuer alles, einzeln erst, wenn dort ueberhaupt ein Zug ist
-	if #tracks == 0 or not other(tracks) then return end
-	for _, track in ipairs(tracks) do
-		local found = other({ track })
-		if found then return found end
+	if #tracks == 0 then return end
+	local best, number = others(#tracks)
+	if number <= 1 then return best end
+	-- Mehrere Zuege voraus: durch Halbieren das vorderste belegte Stueck finden
+	local low, high = 1, #tracks
+	while low < high do
+		local middle = math.floor((low + high) / 2)
+		local found = others(middle)
+		if found then best, high = found, middle else low = middle + 1 end
 	end
+	return best
 end
 
--- trainMoveSystem.getBlockedTrains() hilft hier nicht: am Signal wartende Zuege fehlen dort
-local function railBlockers(stuck, standing, blockerOf)
-	local todo, done = {}, {}
-	for id in pairs(stuck) do
-		if standing[id].rail then todo[#todo + 1] = id end
-	end
-	while #todo > 0 do
-		local id = table.remove(todo)
-		if not done[id] then
-			done[id] = true
-			local ahead = trainAhead(id)
-			blockerOf[id] = ahead
-			-- Steht auch der Vordermann, geht die Kette dort weiter
-			if ahead and standing[ahead] and not standing[ahead].userStopped then todo[#todo + 1] = ahead end
-		end
-	end
+-- trainMoveSystem.getBlockedTrains() hilft hier nicht: am Signal wartende Zuege fehlen dort.
+-- Ein Zug pro Bild; true, wenn alle geprueft sind
+local function railStep(chain, standing)
+	local id = table.remove(chain.todo)
+	if not id then return true end
+	if chain.done[id] then return false end
+	chain.done[id] = true
+	local ahead = trainAhead(id)
+	chain.blockerOf[id] = ahead
+	-- Steht auch der Vordermann, geht die Kette dort weiter
+	if ahead and standing[ahead] and not standing[ahead].userStopped then chain.todo[#chain.todo + 1] = ahead end
+	return false
 end
 
 -- Strasse: der naechste Stehende auf demselben oder den folgenden Wegstuecken
@@ -195,30 +201,38 @@ local function finish(run, config, now)
 	for id in pairs(run.standing) do
 		if not run.seen[id] then run.standing[id] = nil end
 	end
-	local stuck, any, rail = {}, false, false
+	local chain = { stuck = {}, blockerOf = {}, todo = {}, done = {}, now = now, auto = not config.minutes }
 	for id, info in pairs(run.standing) do
 		local limit = config.minutes and config.minutes * 60000 or patience.limit(run.lines, info.line)
 		if now - info.since >= limit and not info.userStopped then
-			stuck[id], any, rail = info.since, true, rail or info.rail
+			chain.stuck[id] = info.since
+			if info.rail then chain.todo[#chain.todo + 1] = id end
 		end
 	end
-	run.groups = {}
-	if any then
-		local blockerOf = {}
-		roadBlockers(run.standing, blockerOf)
-		if rail then
-			local ok, err = pcall(railBlockers, stuck, run.standing, blockerOf)
-			if not ok and not run.railError then
-				run.railError = true
-				print("[Stau-Melder] Zugketten nicht lesbar: " .. tostring(err))
-			end
-		end
-		run.groups = chains.group(stuck, blockerOf)
+	run.queue, run.chain = nil, chain
+end
+
+-- Alle Vordermaenner bekannt: Ketten bilden und Ursachen bestimmen
+local function conclude(run)
+	local chain = run.chain
+	local now = chain.now
+	run.chain, run.now, run.groups = nil, now, {}
+	if next(chain.stuck) then
+		roadBlockers(run.standing, chain.blockerOf)
+		run.groups = chains.group(chain.stuck, chain.blockerOf)
 	end
+	-- Lkw warten im Gueterverkehr staendig einzeln auf einen freien Ladeplatz. In der Automatik
+	-- zaehlt das nur, wenn sich dahinter etwas staut (Test: 21 von 23 Meldungen waren solche Lkw)
+	local kept = {}
+	for _, group in ipairs(run.groups) do
+		group.cause = causeOf(group, run.standing)
+		local normal = chain.auto and group.cause == "station" and #group.waiting == 0
+		if not normal then kept[#kept + 1] = group end
+	end
+	run.groups = kept
 	-- Jede Kette nur einmal ins Log, damit sich Ursachen nachpruefen lassen
 	local logged = {}
 	for _, group in ipairs(run.groups) do
-		group.cause = causeOf(group, run.standing)
 		local text = group.root .. " " .. group.cause
 		logged[text] = true
 		if not (run.logged or {})[text] and (run.logCount or 0) < MAX_LOG then
@@ -230,11 +244,23 @@ local function finish(run, config, now)
 		end
 	end
 	run.logged = logged
-	run.queue = nil
 end
 
 -- Ein kleiner Schritt pro Bild. true, wenn run.groups gerade neu berechnet wurde
 function scan.step(run, config)
+	if run.chain then
+		local ok, done = pcall(railStep, run.chain, run.standing)
+		if not ok then
+			run.chain.todo = {}
+			if not run.railError then
+				run.railError = true
+				print("[Stau-Melder] Zugketten nicht lesbar: " .. tostring(done))
+			end
+		end
+		if ok and not done then return false end
+		conclude(run)
+		return true
+	end
 	if not run.queue then
 		if os.clock() < (run.nextReal or 0) then return false end
 		local now = gameTime()
@@ -248,8 +274,7 @@ function scan.step(run, config)
 		local id = run.queue[run.index]
 		if not id then
 			finish(run, config, now)
-			run.now = now
-			return true
+			return false
 		end
 		check(run, config, id, now)
 	end

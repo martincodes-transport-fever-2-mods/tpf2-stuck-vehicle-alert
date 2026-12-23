@@ -2,7 +2,7 @@
 
 Mod für Transport Fever 2 (Lua 5.2, Spielversion 35924). Meldet Fahrzeuge, die unterwegs zu lange stehen, mit Verursacher und Wartenden. Was er für Spieler tut und welche Ursachen erkennbar sind, steht in der README.
 
-**Stand 23.12.2026:** auf einer kleinen Testkarte im Spiel geprüft, auf einer großen Karte noch nicht.
+**Stand 23.12.2026:** auf einer kleinen Testkarte und einer Kopie der großen Karte im Spiel geprüft, dort in den Industrie-Arbeiter eingebunden, noch nicht als eigener Mod.
 
 ## Was dem Nutzer wichtig ist
 
@@ -58,13 +58,19 @@ Beschreibungen von rund 680 Workshop-Einträgen durchsucht, keiner beschreibt ei
 - `openWindow(id, false, 0)` braucht alle drei Angaben.
 - Texte nie im Klick übersetzen, sondern im nächsten Bild (`window.settle`).
 
+## Große Karte (23.12.2026, 95.000 Einwohner, 494 Fahrzeuge)
+
+- Bildrate mit und ohne beide Mods gleich (45 und 44 Bilder/s, je 16 s gemessen).
+- `getVehicles` kostet dort 1 bis 2 ms je Abfrage, egal wie viele Gleisstücke. Deshalb ein Zug pro Bild und Halbieren statt Stück für Stück, vorher gab es einen Ruckler von 0,9 s. Danach 0,2 ms im Mittel, höchstens 13 ms.
+- `userStopped` setzt auch der Fahrplan-Mod (Timetables), wenn er Fahrzeuge in der Station hält. Darum heißt der Text „angehalten (von dir oder einem Mod)“.
+- Einzelne Lkw vor einer Ladestation sind der Normalfall und machten fast alle Meldungen aus.
+
 ## Im Spiel noch zu prüfen
 
 1. Zug, der fertig beladen nicht aus der Station kommt (`AT_TERMINAL`): Er meldet sich selbst nicht, erscheint aber als Verursacher, wenn andere auf ihn warten.
 2. Weichen und Kreuzungen: Steht der Blockierende nicht auf dem eigenen Weg, nennt der Mod nur „wartet auf freie Strecke“.
-3. Passen die Werte der Automatik (90 s am Anfang, Faktor 2,5, 1 bis 5 min) auf einer großen Karte?
-4. Bildrate auf einer Kopie der großen Karte, mit und ohne Mod.
-5. Schiffe und Flugzeuge.
+3. Fühlen sich die Zeiten der Automatik über mehrere Stunden Spiel richtig an?
+4. Schiffe und Flugzeuge.
 
 ## Arbeitsweise
 

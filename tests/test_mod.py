@@ -30,7 +30,7 @@ local function add(id,o) o=o or {}
  if o.carrier==3 or o.carrier==4 then E[id].MOVE_PATH_AIRCRAFT=strict("mpa",{speed=o.speed or 0})
  else local edges={}; for i,e in ipairs(o.edges or {id}) do edges[i]={edgeId={entity=e,index=0},dir=true} end
   E[id].MOVE_PATH=strict("mp",{path={edges=edges},blocked=0,dyn=strict("dyn",{speed=o.speed or 0,timeStanding=0,approachingStation=o.approaching or false,pathPos={edgeIndex=0,pos01=o.pos or .5}})}) end end
-local reg={}
+local reg={}; frameCalls,maxCalls=0,0
 local function widget(t) t=t or {}; t.visible=true; t.items={}
  function t:setId(i) assert(reg[i]==nil or i==nil,"doppelte Nummer "..i); reg[i]=self; self.id=i end
  function t:setText(s) assert(type(s)=="string"); self.text=s end; function t:setVisible(v,e) assert(type(e)=="boolean"); self.visible=v end
@@ -51,14 +51,14 @@ api=strict("api",{type=strict("type",{ComponentType=strict("ComponentType",C),en
    if t=="MOVE_PATH" then assert(E[id].TRANSPORT_VEHICLE.carrier<3,"MOVE_PATH bei Schiff oder Flugzeug") end; return E[id][t] end,
   system=strict("system",{transportVehicleSystem=strict("tvs",{getVehiclesWithState=function(s) local r={}; for id,e in pairs(E) do if e.TRANSPORT_VEHICLE and e.TRANSPORT_VEHICLE.state==s then r[#r+1]=id end end; return r end,
    -- wer steht jetzt auf diesen Gleisen; blocked = { [Wartender] = Vordermann } legt dessen Gleis davor
-   getVehicles=function(list,whole) assert(whole==false); blockedCalls=blockedCalls+1; if type(blocked)=="string" then error(blocked) end
+   getVehicles=function(list,whole) assert(whole==false); blockedCalls=blockedCalls+1; frameCalls=frameCalls+1; maxCalls=math.max(maxCalls,frameCalls); if type(blocked)=="string" then error(blocked) end
     local r={}; for _,t in ipairs(list) do if E[t-100000] then r[#r+1]=t-100000 end end; return r end}),
    })}),
  gui=strict("gui",{util=strict("util",{getById=function(i) return reg[i] end,getGameUI=function() return {getMainRendererComponent=function() return {getCameraController=function() return {focus=function(_,id) FOCUS=id end} end} end,getViewManager=function() return {openWindow=function(_,id,a,b) assert(a==false and b==0,"das Spiel verlangt drei Angaben"); OPEN=id end} end} end}),
   comp=strict("comp",{TextView=new(),Button=new(),ImageView=new(),Component=new(),Window=new()}),layout=strict("layout",{BoxLayout=new()})})})
 dofile(MOD.."res/config/game_script/stau_melder.lua"); local script=data()
 assert(script.save==nil and script.update==nil,"darf den Spielstand nicht anfassen")
-local function frame(dt) clock=clock+dt; time=time+dt*1000; reads=0; script.guiUpdate(); maxReads=math.max(maxReads,reads) end
+local function frame(dt) clock=clock+dt; time=time+dt*1000; reads=0; frameCalls=0; script.guiUpdate(); maxReads=math.max(maxReads,reads) end
 local function play(seconds)
  if type(blocked)=="table" then for a,b in pairs(blocked) do E[a].MOVE_PATH.path.edges[2]={edgeId={entity=100000+a,index=0}}; E[a].MOVE_PATH.path.edges[3]={edgeId={entity=100000+b,index=0}} end end
  for i=1,seconds*10 do frame(.1) end end
@@ -91,6 +91,9 @@ local function cause(o,expected,setup) reset(); add(21,o); add(22); blocked={[22
  assert(text(1):find("F21: "..de["sm_cause_"..expected],1,true),expected.." / "..text(1)) end
 cause({noPath=true},"nopath"); cause({userStopped=true},"stopped"); cause({state=2},"terminal"); cause({speed=9},"moving"); cause({approaching=true},"signal")
 cause({},"mutual",function() blocked={[21]=22,[22]=21} end); assert(text(1):find("Beteiligt außerdem 1: F22",1,true))
+-- Mehrere Zuege voraus: der naechste zaehlt, nicht irgendeiner
+reset(); add(81); add(82,{speed=9}); add(83,{speed=9}); do local e=E[81].MOVE_PATH.path.edges; for i=2,50 do e[i]={edgeId={entity=900000+i,index=0}} end; e[20]={edgeId={entity=100083,index=0}}; e[40]={edgeId={entity=100082,index=0}} end
+play(215); assert(text(1):find("F83: "..de.sm_cause_moving,1,true),text(1)); assert(maxCalls<=8,"zu viele Abfragen in einem Bild: "..maxCalls)
 -- Kettenabfrage scheitert: Zuege werden trotzdem gemeldet, jeder fuer sich
 cause({},"signal",function() blocked="kaputt" end); assert(reg["stauMelder.count"].text=="Stau: 2")
 -- Faehrt es zwischendurch ein ganzes Stueck, beginnt die Zeit neu
@@ -106,6 +109,9 @@ reset(); add(51,{carrier=4}); add(52,{carrier=3,speed=50}); play(215); assert(re
 -- Nur Zuege
 reset(); game.config.stauMelder.railOnly=true; add(53,{carrier=0}); play(215); assert(not button().visible); game.config.stauMelder.railOnly=false
 -- Automatik: unbekannte Linie nach 90 s, wer uebliche 80 s wartet, wird spaeter nicht mehr gemeldet
+-- Automatik: ein einzelner Lkw vor der Ladestation ist normal, erst mit Schlange melden
+game.config.stauMelder.minutes=false; reset(); add(72,{carrier=0,approaching=true}); play(200); assert(not button().visible,"einzelner Lkw gemeldet"); play(200); assert(not button().visible,"einzelner Lkw nach 6 min gemeldet")
+reset(); add(73,{carrier=0,approaching=true,edges={70,71},pos=.9}); add(74,{carrier=0,edges={70,71},pos=.4}); play(200); assert(button().visible and text(1):find("F74",1,true),"Schlange fehlt")
 reset(); game.config.stauMelder.minutes=false; add(71,{line=900}); play(75); assert(not button().visible); play(40); assert(button().visible)
 local function drive() E[71].MOVE_PATH.dyn.speed=9; PLACE[71]={PLACE[71][1]+100,0,0}; play(15) end
 drive()
