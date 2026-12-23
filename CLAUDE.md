@@ -2,7 +2,7 @@
 
 Mod für Transport Fever 2 (Lua 5.2, Spielversion 35924). Meldet Fahrzeuge, die unterwegs zu lange stehen, mit Verursacher und Wartenden. Was er für Spieler tut und welche Ursachen erkennbar sind, steht in der README.
 
-**Stand 23.12.2026: noch nie im Spiel gelaufen.** Alles beruht auf der offiziellen API-Dokumentation, den Texten in der Spieldatei und Tests gegen eine nachgebaute API.
+**Stand 23.12.2026:** auf einer kleinen Testkarte im Spiel geprüft, auf einer großen Karte noch nicht.
 
 ## Was dem Nutzer wichtig ist
 
@@ -38,7 +38,7 @@ Quellen: [API-Dokumentation](https://transportfever2.com/wiki/api/index.html), Z
 - `TRANSPORT_VEHICLE`: `state`, `noPath`, `userStopped`, `carrier`, `line`.
 - `MOVE_PATH`: `dyn.speed`, `dyn.pathPos`, `dyn.approachingStation`, `path.edges`. Außerdem `blocked` und `dyn.timeStanding`, deren Bedeutung nicht dokumentiert ist. Der Mod misst die Standzeit deshalb selbst über `GAME_TIME.gameTime` und schreibt beide Werte nur ins Log.
 - Schiffe und Flugzeuge haben `MOVE_PATH_AIRCRAFT` statt `MOVE_PATH`.
-- `trainMoveSystem.getBlockedTrains()`: welcher Zug von welchem blockiert wird. Dokumentiert als `{[Entity,Entity],...}`; angenommen ist `[Wartender] = Blockierender`, eine Liste von Paaren wird auch gelesen.
+- `transportVehicleSystem.getVehicles(gleise, false)`: welche Fahrzeuge gerade auf diesen Gleisstücken sind. Damit findet der Mod den Vordermann eines Zugs.
 - Für die Straße wurde nichts Vergleichbares gefunden. Der Vordermann wird über gleiche oder die zwei folgenden Wegstücke geschätzt.
 - **Eingebaute Hinweise:** Knopf `menu.warningsButton`, Fenster `warningsWindow`. In der API-Dokumentation steht keine Funktion, um dort Einträge hinzuzufügen, deshalb der eigene Knopf daneben. Für Fahrzeuge finden sich in der Spieldatei nur die Hinweise „No path“ und „Trains mutually blocked“.
 
@@ -46,18 +46,25 @@ Quellen: [API-Dokumentation](https://transportfever2.com/wiki/api/index.html), Z
 
 Beschreibungen von rund 680 Workshop-Einträgen durchsucht, keiner beschreibt eine Meldung für festsitzende Fahrzeuge. Am nächsten: „Statistics++“ (3238328414, Angaben zu Zügen, die am Signal warten) und „Advanced Statistics“ (2454731512, Anzahl wartender Fahrzeuge). Beide wurden nur anhand der Beschreibung beurteilt. Die Filebase von transportfever.net wurde nicht durchsucht.
 
+## Im Spiel geprüft (23.12.2026, Testkarte mit 3 Bussen und 2 Zügen)
+
+- Knopf sitzt rechts neben dem Ausrufezeichen, Liste, Sprung und Fahrzeugfenster funktionieren.
+- `gameTime` zählt Millisekunden. `timeStanding` springt zurück und `blocked` war immer 0, beide sind unbrauchbar.
+- Straße: `pos01` zählt in Fahrtrichtung. Wartende Busse überholen sich manchmal über die Nebenspur, der später Gekommene kann also vorne stehen.
+- In einer Schlange rücken Fahrzeuge immer wieder ein paar Meter vor. Die Standzeit beginnt deshalb erst nach 30 m neu.
+- **`getBlockedTrains()` ist unbrauchbar:** Ein Zug am Signal hinter einem anderen fehlt dort, nur gegenseitig blockierte Züge erscheinen (als einfache Liste von Zügen). Stattdessen sucht der Mod mit `transportVehicleSystem.getVehicles({ Gleis }, false)` den ersten Zug auf dem eigenen Weg, etwa 0,06 ms je Abfrage.
+- `approachingStation` ist bei Zügen auch am Signal auf der Strecke wahr und zählt deshalb nur auf der Straße.
+- `menu.warningsButton` liegt in einem frei positionierenden Layout: `addItem` legt in die Bildmitte, erst `layout:setAlignment(nummer, x, y)` schiebt an den Platz. Links daneben sitzt der Knopf des Industrie-Arbeiters.
+- `openWindow(id, false, 0)` braucht alle drei Angaben.
+- Texte nie im Klick übersetzen, sondern im nächsten Bild (`window.settle`).
+
 ## Im Spiel noch zu prüfen
 
-1. Erscheint der Knopf neben dem Ausrufezeichen, ohne das Menü zu verschieben? Im Log steht `Knopf eingesetzt: Hinweise` oder `Infoleiste`.
-2. Stimmt die Richtung von `getBlockedTrains()`? Zwei Züge hintereinander, der vordere von Hand angehalten: Er muss als Verursacher dastehen. Falls verkehrt herum, in `railBlockers` a und b tauschen.
-3. Enthält `getBlockedTrains()` auch Züge, die an einem Signal auf einen anderen warten?
-4. Zählt `gameTime` wie erwartet in Millisekunden? Im Log steht die selbst gemessene Zeit neben `timeStanding`.
-5. Stimmt `approachingStation`, also „wartet auf einen freien Platz an der Station“?
-6. Straße: Wird der richtige Vordermann gefunden? Fraglich ist, ob `pos01` in Fahrtrichtung zählt.
-7. Bleibt ein fertig beladener Zug ohne freie Ausfahrt im Zustand `AT_TERMINAL`? Dann fehlt dieser Fall in den Meldungen.
-8. Klick springt zum Fahrzeug und öffnet sein Fenster; Zeilenumbruch und Fensterbreite passen.
-9. Passen die Werte der Automatik (90 s am Anfang, Faktor 2,5, 1 bis 5 min), oder kommen zu viele oder zu späte Meldungen?
-10. Bildrate auf einer Kopie der großen Karte, mit und ohne Mod.
+1. Zug, der fertig beladen nicht aus der Station kommt (`AT_TERMINAL`): Er meldet sich selbst nicht, erscheint aber als Verursacher, wenn andere auf ihn warten.
+2. Weichen und Kreuzungen: Steht der Blockierende nicht auf dem eigenen Weg, nennt der Mod nur „wartet auf freie Strecke“.
+3. Passen die Werte der Automatik (90 s am Anfang, Faktor 2,5, 1 bis 5 min) auf einer großen Karte?
+4. Bildrate auf einer Kopie der großen Karte, mit und ohne Mod.
+5. Schiffe und Flugzeuge.
 
 ## Arbeitsweise
 

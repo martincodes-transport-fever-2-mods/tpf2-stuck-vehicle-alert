@@ -8,6 +8,10 @@ local ID = "stauMelder."
 
 local shown = {}     -- Fahrzeug je Zeile
 local current, currentTime = {}, 0
+-- Im Klick selbst findet das Spiel die Texte des Mods nicht (Titel hiess dann "SM_TITLE"),
+-- deshalb merkt sich der Klick nur den Wunsch und das naechste Bild baut das Fenster
+local toggle = false
+local settle = 0     -- so viele Bilder lang den Knopf noch ausrichten
 
 local function tr(key, ...) return string.format(_(key), ...) end
 local function byId(name) return api.gui.util.getById(ID .. name) end
@@ -42,7 +46,7 @@ local function jumpTo(row)
 	if not id or not api.engine.entityExists(id) then return end
 	local ui = api.gui.util.getGameUI()
 	ui:getMainRendererComponent():getCameraController():focus(id, false)
-	ui:getViewManager():openWindow(id)
+	ui:getViewManager():openWindow(id, false, 0)
 end
 
 local function guarded(fn)
@@ -93,10 +97,42 @@ local function openWindow()
 		win = api.gui.comp.Window.new(_("sm_title"), content)
 		win:setId(ID .. "window")
 		win:addHideOnCloseHandler()
-		win:setPosition(300, 80)
+		win:setPosition(990, 80) -- links oeffnet der Industrie-Arbeiter
 	end
 	fillWindow()
 	win:setVisible(true, false)
+end
+
+-- Rechts neben das Ausrufezeichen des Spiels (links sitzt der Industrie-Arbeiter). Das
+-- Menue legt neue Teile sonst in die Bildmitte. Die Breite steht erst ein Bild spaeter fest.
+local function placeButton()
+	local button, icon = byId("button"), api.gui.util.getById("menu.warningsButton")
+	if not button or not icon then return end
+	local parent = icon:getParent()
+	local layout, area = parent:getLayout(), parent:getContentRect()
+	local own, at = button:getContentRect(), icon:getContentRect()
+	if own.w == 0 or area.w <= own.w or area.h <= own.h then return end
+	-- Ohne Hinweise ist das Ausrufezeichen ausgeblendet, dann zaehlt sein ueblicher Platz
+	local x = at.w > 0 and at.x + at.w or area.w / 2 + 18
+	local y = at.w > 0 and at.y + (at.h - own.h) / 2 or 14
+	for i = 0, layout:getNumItems() - 1 do
+		if layout:getItem(i):getId() == ID .. "button" then
+			layout:setAlignment(i, math.min(1, (x + 8) / (area.w - own.w)), y / (area.h - own.h))
+			return
+		end
+	end
+end
+
+-- Jedes Bild aufgerufen: oeffnet das Fenster nach einem Klick und richtet den Knopf kurz
+-- nach einer Aenderung aus
+function window.settle()
+	if toggle then
+		toggle = false
+		guarded(openWindow)()
+	end
+	if settle == 0 then return end
+	settle = settle - 1
+	placeButton()
 end
 
 -- Neben das Ausrufezeichen des Spiels, sonst in die Infoleiste
@@ -106,7 +142,7 @@ local function createButton()
 	local button = api.gui.comp.Button.new(text, false)
 	button:setName("StauMelderButton")
 	button:setId(ID .. "button")
-	button:onClick(guarded(openWindow))
+	button:onClick(function() toggle = true end)
 	local place = "Hinweise"
 	local ok = pcall(function()
 		api.gui.util.getById("menu.warningsButton"):getParent():getLayout():addItem(button)
@@ -128,6 +164,7 @@ function window.show(groups, now)
 	byId("count"):setText(tr("sm_button", #groups))
 	button:setTooltip(_("sm_tooltip"))
 	button:setVisible(#groups > 0, false)
+	settle = 5
 	local win = byId("window")
 	if win and win:isVisible() then fillWindow() end
 end

@@ -4,11 +4,11 @@ A mod for **Transport Fever 2** that tells you when vehicles are stuck, why, and
 
 [English](#english) · [Deutsch](#deutsch) · [Development](#development)
 
-> **Status:** automated tests pass, not yet tested in the game. See the open points in [CLAUDE.md](CLAUDE.md).
+> **Status:** tested in the game on a small map, not yet on a large one. See the open points in [CLAUDE.md](CLAUDE.md).
 
 ## English
 
-If a vehicle stands still outside a station for an unusually long time, a red button "Stuck: 2" is meant to appear at the top next to the game's warnings. Click it for the list, click the symbol in a row to jump to the vehicle.
+If a vehicle stands still outside a station for an unusually long time, a red button "Stuck: 2" appears at the top next to the game's warnings. Click it for the list, click the symbol in a row to jump to the vehicle.
 
 - **Chains instead of single reports:** if three trains are standing and two of them only wait for the first, you get one entry: the first train, its cause, and the two behind it.
 - **Not reported:** stops at stations, vehicles in the depot, vehicles you stopped yourself (unless they block others).
@@ -28,11 +28,11 @@ If a vehicle stands still outside a station for an unusually long time, a red bu
 | Shown | Trains | Buses, trucks, trams | Ships, aircraft |
 |---|---|---|---|
 | Cannot find a path | yes | yes | yes |
-| Waiting behind another vehicle | yes, from the game itself | estimated, only close behind | no |
+| Waiting behind another vehicle | yes, if the other train is on its route | estimated, only close behind | no |
 | Blocking each other | yes | rarely | no |
 | Blocked by a vehicle you stopped | yes | yes, only close behind | no |
 | Blocked by a vehicle at a station | yes | no | no |
-| Waiting for a free place at the station | yes | yes | no |
+| Waiting for a free place at the station | no | yes | no |
 | Waiting for a clear track | whenever none of the others applies | – | – |
 
 Not recognisable: which signal is red, and jams caused by private cars, traffic lights or level crossings. These show "cause not known". A vehicle that has finished loading but cannot leave the station may not be reported by itself.
@@ -41,7 +41,7 @@ Not recognisable: which signal is red, and jams caused by private cars, traffic 
 
 ## Deutsch
 
-Steht ein Fahrzeug außerhalb einer Station ungewöhnlich lange, soll oben neben den Hinweisen des Spiels ein roter Knopf „Stau: 2“ erscheinen. Ein Klick öffnet die Liste, das Symbol in einer Zeile springt zum Fahrzeug.
+Steht ein Fahrzeug außerhalb einer Station ungewöhnlich lange, erscheint oben neben den Hinweisen des Spiels ein roter Knopf „Stau: 2“. Ein Klick öffnet die Liste, das Symbol in einer Zeile springt zum Fahrzeug.
 
 - **Ketten statt Einzelmeldungen:** Stehen drei Züge und zwei davon nur wegen des ersten, gibt es einen Eintrag: den ersten Zug, seine Ursache und die beiden dahinter.
 - **Nicht gemeldet:** Halte an Stationen, Fahrzeuge im Depot, selbst angehaltene Fahrzeuge (außer sie blockieren andere).
@@ -61,11 +61,11 @@ Steht ein Fahrzeug außerhalb einer Station ungewöhnlich lange, soll oben neben
 | Anzeige | Züge | Busse, Lkw, Straßenbahnen | Schiffe, Flugzeuge |
 |---|---|---|---|
 | Findet keinen Weg | ja | ja | ja |
-| Wartet hinter einem anderen Fahrzeug | ja, vom Spiel selbst | geschätzt, nur dicht dahinter | nein |
+| Wartet hinter einem anderen Fahrzeug | ja, wenn der andere Zug auf seinem Weg steht | geschätzt, nur dicht dahinter | nein |
 | Blockieren sich gegenseitig | ja | selten | nein |
 | Von dir angehaltenes Fahrzeug blockiert | ja | ja, nur dicht dahinter | nein |
 | Fahrzeug an einer Station blockiert | ja | nein | nein |
-| Wartet auf freien Platz an der Station | ja | ja | nein |
+| Wartet auf freien Platz an der Station | nein | ja | nein |
 | Wartet auf freie Strecke | immer dann, wenn nichts anderes zutrifft | – | – |
 
 Nicht erkennbar: welches Signal rot ist, und Staus durch Privatautos, Ampeln oder Bahnübergänge. Dort steht „Grund nicht erkennbar“. Ein Fahrzeug, das fertig geladen hat, aber nicht aus der Station kommt, wird möglicherweise nicht von sich aus gemeldet.

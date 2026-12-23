@@ -9,7 +9,9 @@ scan.PER_FRAME = 4
 local ROUND_GAME_MS = 5000 -- Spielzeit zwischen zwei Runden, in der Pause ruht alles
 local ROUND_REAL_S = 3     -- echte Zeit zwischen zwei Runden, auch im Schnelllauf
 local EDGES_AHEAD = 2      -- so viele Wegstuecke voraus sucht ein Strassenfahrzeug seinen Vordermann
+local TRACKS_AHEAD = 60    -- so viele Gleisstuecke voraus wird ein Zug gesucht
 local MAX_LOG = 50
+local CREEP = 30           -- erst nach so vielen Metern gilt ein Fahrzeug als weitergefahren
 
 local function gameTime()
 	return api.engine.getComponent(api.engine.util.getWorld(), api.type.ComponentType.GAME_TIME).gameTime
@@ -39,7 +41,18 @@ local function newRound(run, now)
 	end
 end
 
--- Steht das Fahrzeug, kommt seine Lage zurueck, sonst nil
+local function placeOf(id)
+	local entity = game.interface.getEntity(id)
+	local p = entity and entity.position
+	return p and { p[1], p[2] } or nil
+end
+
+local function near(a, b)
+	if not a or not b then return false end
+	return (a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 < CREEP ^ 2
+end
+
+-- Steht das Fahrzeug, kommt seine Lage zurueck, sonst nil. Zweiter Wert: es faehrt gerade
 local function readStanding(id, config)
 	local T, Carrier, State = api.type.ComponentType, api.type.enum.Carrier, api.type.enum.TransportVehicleState
 	local tv = vehicle(id)
@@ -50,12 +63,12 @@ local function readStanding(id, config)
 	-- Schiffe und Flugzeuge haben keinen MOVE_PATH, eine falsche Abfrage kann das Spiel stoeren
 	if carrier == Carrier.AIR or carrier == Carrier.WATER then
 		local move = api.engine.getComponent(id, T.MOVE_PATH_AIRCRAFT)
-		if not move or move.speed >= 0.1 then return end
+		if not move or move.speed >= 0.1 then return nil, move ~= nil end
 		info.key, info.pos = "", 0
 		return info
 	end
 	local move = api.engine.getComponent(id, T.MOVE_PATH)
-	if not move or move.dyn.speed >= 0.1 then return end
+	if not move or move.dyn.speed >= 0.1 then return nil, move ~= nil end
 	local edges, at = move.path.edges, move.dyn.pathPos.edgeIndex + 1 -- das Spiel zaehlt ab 0
 	info.key, info.pos = edgeKey(edges, at) or "", move.dyn.pathPos.pos01
 	info.approaching = move.dyn.approachingStation
@@ -67,12 +80,20 @@ local function readStanding(id, config)
 end
 
 local function check(run, config, id, now)
-	local info, old = readStanding(id, config), run.standing[id]
+	local info, moving = readStanding(id, config)
+	local old = run.standing[id]
 	run.seen[id] = true
-	if info then
-		-- Zwischen zwei Pruefungen weitergerollt: die Zeit beginnt neu
-		local same = old and old.key == info.key and math.abs(old.pos - info.pos) < 0.001
-		info.since = same and old.since or now
+	if info or (moving and old) then
+		local here = placeOf(id)
+		-- In einer Schlange ruecken Fahrzeuge immer wieder ein paar Meter vor: die Zeit laeuft weiter
+		local stays = old and near(old.place, here)
+		if info then
+			-- Von Hand angehalten oder wieder freigegeben: die Zeit beginnt neu
+			stays = stays and old.userStopped == info.userStopped
+			info.since, info.place = stays and old.since or now, stays and old.place or here
+		elseif stays and not old.userStopped then
+			info = old
+		end
 	end
 	-- Wieder angefahren: diese Wartezeit war fuer die Linie offenbar normal
 	if old and not old.userStopped and not old.noPath and (not info or info.since ~= old.since) and vehicle(id) then
@@ -81,16 +102,49 @@ local function check(run, config, id, now)
 	run.standing[id] = info
 end
 
--- Welcher Zug wartet auf welchen? Das weiss das Spiel selbst.
-local function railBlockers(blockerOf)
-	local result = api.engine.system.trainMoveSystem.getBlockedTrains()
-	for a, b in pairs(result) do
-		if type(b) ~= "number" then
-			-- Liste von Paaren statt Zuordnung
-			local pair = b
-			a, b = pair[1] or pair.first, pair[2] or pair.second
+-- Der erste andere Zug auf den Gleisen, die vor diesem Zug liegen
+local function trainAhead(id)
+	local tv, move = vehicle(id), api.engine.getComponent(id, api.type.ComponentType.MOVE_PATH)
+	if not tv or not move then return end
+	local edges, at = move.path.edges, move.dyn.pathPos.edgeIndex + 1
+	local own = edges[at] and edges[at].edgeId.entity
+	local tracks, known = {}, { [own or -1] = true }
+	for i = at + 1, math.min(#edges, at + TRACKS_AHEAD) do
+		local track = edges[i].edgeId.entity
+		if not known[track] then
+			known[track] = true
+			tracks[#tracks + 1] = track
 		end
-		if type(a) == "number" and type(b) == "number" and b >= 0 and a ~= b then blockerOf[a] = b end
+	end
+	local function other(list)
+		local found = api.engine.system.transportVehicleSystem.getVehicles(list, false)
+		for i = 1, #found do
+			if found[i] ~= id then return found[i] end
+		end
+	end
+	-- Eine Abfrage fuer alles, einzeln erst, wenn dort ueberhaupt ein Zug ist
+	if #tracks == 0 or not other(tracks) then return end
+	for _, track in ipairs(tracks) do
+		local found = other({ track })
+		if found then return found end
+	end
+end
+
+-- trainMoveSystem.getBlockedTrains() hilft hier nicht: am Signal wartende Zuege fehlen dort
+local function railBlockers(stuck, standing, blockerOf)
+	local todo, done = {}, {}
+	for id in pairs(stuck) do
+		if standing[id].rail then todo[#todo + 1] = id end
+	end
+	while #todo > 0 do
+		local id = table.remove(todo)
+		if not done[id] then
+			done[id] = true
+			local ahead = trainAhead(id)
+			blockerOf[id] = ahead
+			-- Steht auch der Vordermann, geht die Kette dort weiter
+			if ahead and standing[ahead] and not standing[ahead].userStopped then todo[#todo + 1] = ahead end
+		end
 	end
 end
 
@@ -132,8 +186,9 @@ local function causeOf(group, standing)
 	if tv.state == api.type.enum.TransportVehicleState.AT_TERMINAL then return "terminal" end
 	local info = standing[group.root]
 	if not info then return "moving" end
-	if info.approaching then return "station" end
-	return info.rail and "signal" or "unknown"
+	-- Bei Zuegen steht approachingStation auch am Signal auf der Strecke auf true
+	if info.rail then return "signal" end
+	return info.approaching and "station" or "unknown"
 end
 
 local function finish(run, config, now)
@@ -152,7 +207,7 @@ local function finish(run, config, now)
 		local blockerOf = {}
 		roadBlockers(run.standing, blockerOf)
 		if rail then
-			local ok, err = pcall(railBlockers, blockerOf)
+			local ok, err = pcall(railBlockers, stuck, run.standing, blockerOf)
 			if not ok and not run.railError then
 				run.railError = true
 				print("[Stau-Melder] Zugketten nicht lesbar: " .. tostring(err))

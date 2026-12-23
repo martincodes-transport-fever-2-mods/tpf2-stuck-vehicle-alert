@@ -13,6 +13,7 @@ function data()
 			-- Nach mehreren Fehlern lieber abschalten als das Log fuellen
 			if not config or errors >= 5 then return end
 			local ok, err = pcall(function()
+				window.settle()
 				if scan.step(run, config) then window.show(run.groups, run.now) end
 			end)
 			if not ok then
