@@ -1,13 +1,14 @@
 # Erzeugt strings.lua. Ein Text je Zeile, Reihenfolge wie in KEYS.
 import os
-KEYS="""name desc param_wait param_wait_tip param_vehicles param_vehicles_tip vehicles_all vehicles_rail
+KEYS="""name desc param_wait param_wait_tip wait_auto param_vehicles param_vehicles_tip vehicles_all vehicles_rail
 button tooltip title jump none since waiting involved more
 cause_nopath cause_mutual cause_stopped cause_terminal cause_station cause_signal cause_moving cause_unknown""".split()
 T={
 'de':"""Stau-Melder
 Meldet Fahrzeuge, die unterwegs zu lange stehen, mit Ursache und wer dahinter wartet. Funktioniert in laufenden Spielständen und verändert sie nicht.
 Melden nach
-So lange muss ein Fahrzeug außerhalb einer Station stehen, bis es gemeldet wird. Gerechnet in Spielzeit bei normaler Geschwindigkeit.
+So lange muss ein Fahrzeug außerhalb einer Station stehen, bis es gemeldet wird. Gerechnet in Spielzeit bei normaler Geschwindigkeit. Automatisch: Der Mod misst je Linie, wie lange Fahrzeuge üblicherweise warten, und meldet erst deutlich längeres Stehen (1 bis 5 min).
+Automatisch
 Fahrzeuge
 Welche Fahrzeuge überwacht werden.
 Alle
@@ -32,7 +33,8 @@ Grund nicht erkennbar""",
 'en':"""Stuck Vehicle Alert
 Reports vehicles that stand still en route for too long, with the cause and who is waiting behind. Works in running savegames and does not change them.
 Report after
-How long a vehicle has to stand still outside a station before it is reported. Measured in game time at normal speed.
+How long a vehicle has to stand still outside a station before it is reported. Measured in game time at normal speed. Automatic: measures how long vehicles of each line usually wait and only reports much longer stops (1 to 5 min).
+Automatic
 Vehicles
 Which vehicles are monitored.
 All
@@ -57,7 +59,8 @@ cause not known""",
 'es':"""Aviso de atascos
 Avisa de los vehículos que pasan demasiado tiempo parados en ruta, con la causa y quién espera detrás. Funciona en partidas en curso y no las modifica.
 Avisar después de
-Tiempo que un vehículo debe estar parado fuera de una estación antes de avisar. Se mide en tiempo de juego a velocidad normal.
+Tiempo que un vehículo debe estar parado fuera de una estación antes de avisar. Se mide en tiempo de juego a velocidad normal. Automático: mide cuánto suelen esperar los vehículos de cada línea y solo avisa de paradas mucho más largas (de 1 a 5 min).
+Automático
 Vehículos
 Qué vehículos se vigilan.
 Todos
@@ -82,7 +85,8 @@ causa desconocida""",
 'fr':"""Alerte embouteillage
 Signale les véhicules arrêtés trop longtemps en route, avec la cause et ceux qui attendent derrière. Fonctionne dans les parties en cours sans les modifier.
 Signaler après
-Durée d'arrêt hors station avant le signalement. Mesurée en temps de jeu à vitesse normale.
+Durée d'arrêt hors station avant le signalement. Mesurée en temps de jeu à vitesse normale. Automatique : mesure l'attente habituelle sur chaque ligne et ne signale que les arrêts nettement plus longs (1 à 5 min).
+Automatique
 Véhicules
 Quels véhicules sont surveillés.
 Tous
@@ -107,7 +111,8 @@ cause inconnue""",
 'it':"""Avviso ingorghi
 Segnala i veicoli fermi troppo a lungo lungo il percorso, con la causa e chi aspetta dietro. Funziona nelle partite in corso e non le modifica.
 Segnala dopo
-Per quanto tempo un veicolo deve restare fermo fuori da una stazione prima di essere segnalato. Misurato in tempo di gioco a velocità normale.
+Per quanto tempo un veicolo deve restare fermo fuori da una stazione prima di essere segnalato. Misurato in tempo di gioco a velocità normale. Automatico: misura quanto aspettano di solito i veicoli di ogni linea e segnala solo soste molto più lunghe (da 1 a 5 min).
+Automatico
 Veicoli
 Quali veicoli vengono controllati.
 Tutti
@@ -132,7 +137,8 @@ causa sconosciuta""",
 'nl':"""Filemelder
 Meldt voertuigen die onderweg te lang stilstaan, met de oorzaak en wie erachter wacht. Werkt in lopende spellen en verandert ze niet.
 Melden na
-Hoe lang een voertuig buiten een station moet stilstaan voordat het wordt gemeld. Gemeten in speltijd op normale snelheid.
+Hoe lang een voertuig buiten een station moet stilstaan voordat het wordt gemeld. Gemeten in speltijd op normale snelheid. Automatisch: meet per lijn hoe lang voertuigen gewoonlijk wachten en meldt alleen veel langere stops (1 tot 5 min).
+Automatisch
 Voertuigen
 Welke voertuigen worden bewaakt.
 Alle
@@ -157,7 +163,8 @@ oorzaak onbekend""",
 'pl':"""Alarm zatorów
 Zgłasza pojazdy stojące zbyt długo na trasie, wraz z przyczyną i listą czekających za nimi. Działa w trwających grach i ich nie zmienia.
 Zgłaszaj po
-Jak długo pojazd musi stać poza stacją, zanim zostanie zgłoszony. Liczone w czasie gry przy normalnej prędkości.
+Jak długo pojazd musi stać poza stacją, zanim zostanie zgłoszony. Liczone w czasie gry przy normalnej prędkości. Automatycznie: mierzy, jak długo zwykle czekają pojazdy każdej linii, i zgłasza tylko znacznie dłuższe postoje (od 1 do 5 min).
+Automatycznie
 Pojazdy
 Które pojazdy są obserwowane.
 Wszystkie
@@ -182,7 +189,8 @@ przyczyna nieznana""",
 'pt_BR':"""Alerta de congestionamento
 Avisa sobre veículos parados por tempo demais no trajeto, com a causa e quem espera atrás. Funciona em jogos em andamento e não os altera.
 Avisar após
-Quanto tempo um veículo precisa ficar parado fora de uma estação até ser informado. Medido em tempo de jogo na velocidade normal.
+Quanto tempo um veículo precisa ficar parado fora de uma estação até ser informado. Medido em tempo de jogo na velocidade normal. Automático: mede quanto os veículos de cada linha costumam esperar e só avisa sobre paradas bem mais longas (1 a 5 min).
+Automático
 Veículos
 Quais veículos são monitorados.
 Todos
@@ -207,7 +215,8 @@ causa desconhecida""",
 'ru':"""Оповещение о заторах
 Сообщает о транспорте, который слишком долго стоит в пути, с указанием причины и тех, кто ждёт позади. Работает в текущих играх и не изменяет их.
 Сообщать через
-Сколько транспорт должен простоять вне станции, прежде чем о нём сообщат. Считается по игровому времени при обычной скорости.
+Сколько транспорт должен простоять вне станции, прежде чем о нём сообщат. Считается по игровому времени при обычной скорости. Автоматически: мод измеряет обычное время ожидания на каждой линии и сообщает только о намного более долгих остановках (от 1 до 5 мин).
+Автоматически
 Транспорт
 За каким транспортом следить.
 Весь
@@ -232,7 +241,8 @@ causa desconhecida""",
 'ja':"""渋滞アラート
 走行中に長時間止まっている車両を、原因と後ろで待つ車両とともに知らせます。進行中のゲームで使え、セーブデータは変更しません。
 通知までの時間
-駅の外で車両がどれだけ止まると通知するか。通常速度のゲーム時間で計測します。
+駅の外で車両がどれだけ止まると通知するか。通常速度のゲーム時間で計測します。自動: 路線ごとに普段の待ち時間を測り、それより大幅に長い停止だけを知らせます (1～5 分)。
+自動
 車両
 監視する車両の種類。
 すべて
@@ -257,7 +267,8 @@ causa desconhecida""",
 'ko':"""정체 알림
 운행 중 너무 오래 멈춰 있는 차량을 원인과 뒤에서 기다리는 차량과 함께 알려 줍니다. 진행 중인 게임에서 작동하며 저장 데이터를 바꾸지 않습니다.
 알림 기준 시간
-차량이 역 밖에서 얼마나 멈춰 있어야 알리는지 정합니다. 보통 속도의 게임 시간으로 계산합니다.
+차량이 역 밖에서 얼마나 멈춰 있어야 알리는지 정합니다. 보통 속도의 게임 시간으로 계산합니다. 자동: 노선별로 평소 대기 시간을 측정하여 그보다 훨씬 긴 정지만 알립니다(1~5분).
+자동
 차량
 감시할 차량입니다.
 전체
@@ -282,7 +293,8 @@ causa desconhecida""",
 'zh_CN':"""拥堵提醒
 提醒在途中停留过久的车辆，并显示原因以及后方等待的车辆。可用于进行中的存档，且不会更改存档。
 提醒时间
-车辆在车站外停留多久后提醒。按正常速度的游戏时间计算。
+车辆在车站外停留多久后提醒。按正常速度的游戏时间计算。自动：测量每条线路车辆通常的等待时间，只提醒明显更久的停留（1 至 5 分钟）。
+自动
 车辆
 监控哪些车辆。
 全部
@@ -307,7 +319,8 @@ causa desconhecida""",
 'zh_TW':"""壅塞提醒
 提醒在途中停留過久的車輛，並顯示原因以及後方等待的車輛。可用於進行中的存檔，且不會更改存檔。
 提醒時間
-車輛在車站外停留多久後提醒。按正常速度的遊戲時間計算。
+車輛在車站外停留多久後提醒。按正常速度的遊戲時間計算。自動：測量每條路線車輛通常的等待時間，只提醒明顯更久的停留（1 至 5 分鐘）。
+自動
 車輛
 監控哪些車輛。
 全部

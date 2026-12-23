@@ -8,7 +8,7 @@ A mod for **Transport Fever 2** that tells you when vehicles are stuck, why, and
 
 ## English
 
-If a vehicle stands still outside a station for too long, a red button "Stuck: 2" is meant to appear at the top next to the game's warnings. Click it for the list, click the symbol in a row to jump to the vehicle.
+If a vehicle stands still outside a station for an unusually long time, a red button "Stuck: 2" is meant to appear at the top next to the game's warnings. Click it for the list, click the symbol in a row to jump to the vehicle.
 
 - **Chains instead of single reports:** if three trains are standing and two of them only wait for the first, you get one entry: the first train, its cause, and the two behind it.
 - **Not reported:** stops at stations, vehicles in the depot, vehicles you stopped yourself (unless they block others).
@@ -18,8 +18,10 @@ If a vehicle stands still outside a station for too long, a red button "Stuck: 2
 
 | Setting | Values | Default |
 |---|---|---|
-| Report after | 1 / 2 / 3 / 5 / 10 minutes of game time at normal speed | 3 |
+| Report after | Automatic, or 1 / 2 / 3 / 5 / 10 minutes of game time at normal speed | Automatic |
 | Vehicles | All / Trains only | All |
+
+**Automatic** measures how long the vehicles of each line usually wait and reports a vehicle once it has been standing for two and a half times as long, but never before 1 minute and always after 5. Lines without enough measurements use 90 seconds. Measuring starts again after loading a game.
 
 **Which causes can be recognised**
 
@@ -39,7 +41,7 @@ Not recognisable: which signal is red, and jams caused by private cars, traffic 
 
 ## Deutsch
 
-Steht ein Fahrzeug außerhalb einer Station zu lange, soll oben neben den Hinweisen des Spiels ein roter Knopf „Stau: 2“ erscheinen. Ein Klick öffnet die Liste, das Symbol in einer Zeile springt zum Fahrzeug.
+Steht ein Fahrzeug außerhalb einer Station ungewöhnlich lange, soll oben neben den Hinweisen des Spiels ein roter Knopf „Stau: 2“ erscheinen. Ein Klick öffnet die Liste, das Symbol in einer Zeile springt zum Fahrzeug.
 
 - **Ketten statt Einzelmeldungen:** Stehen drei Züge und zwei davon nur wegen des ersten, gibt es einen Eintrag: den ersten Zug, seine Ursache und die beiden dahinter.
 - **Nicht gemeldet:** Halte an Stationen, Fahrzeuge im Depot, selbst angehaltene Fahrzeuge (außer sie blockieren andere).
@@ -49,8 +51,10 @@ Steht ein Fahrzeug außerhalb einer Station zu lange, soll oben neben den Hinwei
 
 | Einstellung | Werte | Ab Werk |
 |---|---|---|
-| Melden nach | 1 / 2 / 3 / 5 / 10 Minuten Spielzeit bei normaler Geschwindigkeit | 3 |
+| Melden nach | Automatisch oder 1 / 2 / 3 / 5 / 10 Minuten Spielzeit bei normaler Geschwindigkeit | Automatisch |
 | Fahrzeuge | Alle / Nur Züge | Alle |
+
+**Automatisch** misst je Linie, wie lange Fahrzeuge üblicherweise warten, und meldet ab dem Zweieinhalbfachen, frühestens nach 1 und spätestens nach 5 Minuten. Solange eine Linie noch kaum gemessen ist, gelten 90 Sekunden. Nach dem Laden beginnt die Messung neu.
 
 **Welche Ursachen erkennbar sind**
 

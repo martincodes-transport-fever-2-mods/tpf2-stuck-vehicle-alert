@@ -1,6 +1,7 @@
 -- Findet stehende Fahrzeuge. Pro Bild werden nur wenige geprueft, eine Runde
 -- ueber alle Fahrzeuge verteilt sich so auf viele Bilder.
 local chains = require "stau_melder/chains"
+local patience = require "stau_melder/patience"
 
 local scan = {}
 
@@ -28,6 +29,7 @@ local function newRound(run, now)
 	local State = api.type.enum.TransportVehicleState
 	run.queue, run.index, run.seen = {}, 0, {}
 	run.standing = run.standing or {}
+	run.lines = run.lines or {}
 	run.nextGame, run.nextReal = now + ROUND_GAME_MS, os.clock() + ROUND_REAL_S
 	-- Nur unterwegs: Depot und Halt an der Station bleiben aussen vor
 	for _, state in ipairs({ State.EN_ROUTE, State.GOING_TO_DEPOT }) do
@@ -44,7 +46,7 @@ local function readStanding(id, config)
 	if not tv or (tv.state ~= State.EN_ROUTE and tv.state ~= State.GOING_TO_DEPOT) then return end
 	local carrier = tv.carrier
 	if config.railOnly and carrier ~= Carrier.RAIL then return end
-	local info = { rail = carrier == Carrier.RAIL, userStopped = tv.userStopped, noPath = tv.noPath, ahead = {} }
+	local info = { rail = carrier == Carrier.RAIL, userStopped = tv.userStopped, noPath = tv.noPath, line = tv.line, ahead = {} }
 	-- Schiffe und Flugzeuge haben keinen MOVE_PATH, eine falsche Abfrage kann das Spiel stoeren
 	if carrier == Carrier.AIR or carrier == Carrier.WATER then
 		local move = api.engine.getComponent(id, T.MOVE_PATH_AIRCRAFT)
@@ -71,6 +73,10 @@ local function check(run, config, id, now)
 		-- Zwischen zwei Pruefungen weitergerollt: die Zeit beginnt neu
 		local same = old and old.key == info.key and math.abs(old.pos - info.pos) < 0.001
 		info.since = same and old.since or now
+	end
+	-- Wieder angefahren: diese Wartezeit war fuer die Linie offenbar normal
+	if old and not old.userStopped and not old.noPath and (not info or info.since ~= old.since) and vehicle(id) then
+		patience.learn(run.lines, old.line, now - old.since)
 	end
 	run.standing[id] = info
 end
@@ -134,8 +140,9 @@ local function finish(run, config, now)
 	for id in pairs(run.standing) do
 		if not run.seen[id] then run.standing[id] = nil end
 	end
-	local limit, stuck, any, rail = config.minutes * 60000, {}, false, false
+	local stuck, any, rail = {}, false, false
 	for id, info in pairs(run.standing) do
+		local limit = config.minutes and config.minutes * 60000 or patience.limit(run.lines, info.line)
 		if now - info.since >= limit and not info.userStopped then
 			stuck[id], any, rail = info.since, true, rail or info.rail
 		end

@@ -9,6 +9,7 @@ Mod für Transport Fever 2 (Lua 5.2, Spielversion 35924). Meldet Fahrzeuge, die 
 - Funktioniert in laufenden Spielständen ohne Handarbeit.
 - Sparsam: große Karte mit rund 75 Mods. Pro Bild nur wenige Fahrzeuge, nie alle auf einmal.
 - Den eigentlichen Verursacher zeigen, nicht jeden Wartenden einzeln.
+- Melden, wenn die Zeit wirklich ungewöhnlich ist, statt nach fester Frist (3 Minuten fand der Nutzer zu lang). Deshalb misst der Mod ab Werk selbst.
 - Kurze, neutrale Texte in allen 13 Sprachen.
 - Nur in einer Spielstand-Kopie oder auf einer Testkarte testen, nie im echten Spielstand. Vor einem Test im Spiel fragen.
 - Nicht veröffentlichen ohne ausdrückliches OK.
@@ -24,9 +25,10 @@ Mod für Transport Fever 2 (Lua 5.2, Spielversion 35924). Meldet Fahrzeuge, die 
 | `res/config/style_sheet/stau_melder.lua` | Farbe des Knopfs |
 | `res/scripts/stau_melder/scan.lua` | Fahrzeuge reihum prüfen, Vordermann und Ursache bestimmen |
 | `.../chains.lua` | Wartende zu Ketten zusammenfassen, reine Rechnung |
+| `.../patience.lua` | lernt je Linie die übliche Wartezeit und daraus die Meldegrenze |
 | `.../window.lua` | Knopf und Fenster |
 
-Der Mod läuft **nur in der Oberfläche**. Sie darf die Engine lesen, deshalb braucht es weder `save`/`load` noch Script-Events, und der Spielstand bleibt unberührt. Die Standzeiten beginnen nach dem Laden neu.
+Der Mod läuft **nur in der Oberfläche**. Sie darf die Engine lesen, deshalb braucht es weder `save`/`load` noch Script-Events, und der Spielstand bleibt unberührt. Standzeiten und gelernte Wartezeiten beginnen nach dem Laden neu.
 
 ## Was die Spiel-API hergibt
 
@@ -54,7 +56,8 @@ Beschreibungen von rund 680 Workshop-Einträgen durchsucht, keiner beschreibt ei
 6. Straße: Wird der richtige Vordermann gefunden? Fraglich ist, ob `pos01` in Fahrtrichtung zählt.
 7. Bleibt ein fertig beladener Zug ohne freie Ausfahrt im Zustand `AT_TERMINAL`? Dann fehlt dieser Fall in den Meldungen.
 8. Klick springt zum Fahrzeug und öffnet sein Fenster; Zeilenumbruch und Fensterbreite passen.
-9. Bildrate auf einer Kopie der großen Karte, mit und ohne Mod.
+9. Passen die Werte der Automatik (90 s am Anfang, Faktor 2,5, 1 bis 5 min), oder kommen zu viele oder zu späte Meldungen?
+10. Bildrate auf einer Kopie der großen Karte, mit und ohne Mod.
 
 ## Arbeitsweise
 

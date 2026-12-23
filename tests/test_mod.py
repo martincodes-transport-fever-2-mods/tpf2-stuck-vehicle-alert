@@ -12,9 +12,9 @@ _=function(k) return de[k] or error("Text fehlt: "..k) end
 -- Einstellungen aus mod.lua
 dofile(MOD.."mod.lua"); local mod=data()
 game={config={},gui={boxLayout_addItem=function(l,id) FALLBACK=l..">"..id end}}; getCurrentModId=function() return "m" end
-mod.runFn({}, {m={}}); assert(game.config.stauMelder.minutes==3 and not game.config.stauMelder.railOnly)
-mod.runFn({}, {m={waitTime=4,vehicles=1}}); assert(game.config.stauMelder.minutes==10 and game.config.stauMelder.railOnly)
-mod.runFn({}, nil); assert(game.config.stauMelder.minutes==3)
+mod.runFn({}, {m={}}); assert(game.config.stauMelder.minutes==false and not game.config.stauMelder.railOnly)
+mod.runFn({}, {m={waitTime=5,vehicles=1}}); assert(game.config.stauMelder.minutes==10 and game.config.stauMelder.railOnly)
+mod.runFn({}, {m={waitTime=3}}); assert(game.config.stauMelder.minutes==3)
 
 local logs={}; print=function(s) logs[#logs+1]=s end
 local clock,time=0,1000000; os.clock=function() return clock end
@@ -90,6 +90,12 @@ reset(); add(45,{carrier=0,edges={70}}); add(46,{carrier=0,edges={70}}); play(21
 reset(); add(51,{carrier=4}); add(52,{carrier=3,speed=50}); play(215); assert(reg["stauMelder.count"].text=="Stau: 1")
 -- Nur Zuege
 reset(); game.config.stauMelder.railOnly=true; add(53,{carrier=0}); play(215); assert(not button().visible); game.config.stauMelder.railOnly=false
+-- Automatik: unbekannte Linie nach 90 s, wer uebliche 80 s wartet, wird spaeter nicht mehr gemeldet
+reset(); game.config.stauMelder.minutes=false; add(71,{line=900}); play(75); assert(not button().visible); play(40); assert(button().visible)
+E[71].MOVE_PATH.dyn.speed=9; play(15)
+for i=1,6 do E[71].MOVE_PATH.dyn.speed=0; play(80); assert(not button().visible); E[71].MOVE_PATH.dyn.speed=9; play(15) end
+E[71].MOVE_PATH.dyn.speed=0; play(160); assert(not button().visible,"zu frueh trotz ueblicher Wartezeit"); play(80); assert(button().visible)
+game.config.stauMelder.minutes=3
 -- Mehr als zehn Staus, lange Schlangen; Verkauf waehrend das Fenster offen ist
 reset(); for i=101,112 do add(i) end; for i=113,118 do add(i); blocked[i]=101 end; play(215)
 assert(text(1):find("warten 6: F113, F114, F115 und 3 weitere",1,true),text(1)); assert(reg["stauMelder.rest"].text=="und 2 weitere")
