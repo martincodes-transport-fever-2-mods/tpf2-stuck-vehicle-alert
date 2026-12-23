@@ -2,7 +2,7 @@
 
 Mod für Transport Fever 2 (Lua 5.2, Spielversion 35924). Meldet Fahrzeuge, die unterwegs zu lange stehen, mit Verursacher und Wartenden. Was er für Spieler tut und welche Ursachen erkennbar sind, steht in der README.
 
-**Stand 23.12.2026:** auf einer kleinen Testkarte und einer Kopie der großen Karte im Spiel geprüft, dort in den Industrie-Arbeiter eingebunden, noch nicht als eigener Mod.
+**Stand 23.12.2026:** auf einer kleinen Testkarte und einer Kopie der großen Karte im Spiel geprüft, auch als eigener Mod.
 
 ## Was dem Nutzer wichtig ist
 
