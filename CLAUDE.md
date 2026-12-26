@@ -29,6 +29,7 @@ The folder name and the `stau_melder` identifiers are the mod's ID in savegames.
 | `.../chains.lua` | groups waiting vehicles into chains, pure computation |
 | `.../patience.lua` | learns the usual waiting time per line and derives the report limit |
 | `.../window.lua` | button and window |
+| `.../notify.lua` | sends the jams to the Notifier mod, if active |
 
 The mod runs **in the UI only**. The UI may read the engine, so it needs neither `save`/`load` nor script events, and the savegame stays untouched. Standing times and learned waiting times start over after loading.
 
