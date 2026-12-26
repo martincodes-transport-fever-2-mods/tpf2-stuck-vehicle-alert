@@ -51,4 +51,40 @@ function chains.group(stuck, blockerOf)
 	return list
 end
 
+-- Gives every jam a key that stays while its vehicles change: the front of a queue drives off,
+-- the rest is still the same jam. previous: the jams of the last round
+function chains.name(groups, previous)
+	local jamOf, shared, used = {}, {}, {}
+	for _, group in ipairs(previous) do
+		jamOf[group.root] = group.key
+		for _, id in ipairs(group.waiting) do jamOf[id] = group.key end
+	end
+	for index, group in ipairs(groups) do
+		local count = {}
+		local function add(id)
+			local key = jamOf[id]
+			if key then count[key] = (count[key] or 0) + 1 end
+		end
+		add(group.root)
+		for _, id in ipairs(group.waiting) do add(id) end
+		for key, number in pairs(count) do shared[#shared + 1] = { index = index, key = key, number = number } end
+	end
+	table.sort(shared, function(a, b)
+		if a.number ~= b.number then return a.number > b.number end
+		if a.index ~= b.index then return a.index < b.index end
+		return a.key < b.key
+	end)
+	for _, entry in ipairs(shared) do
+		local group = groups[entry.index]
+		if not group.key and not used[entry.key] then group.key, used[entry.key] = entry.key, true end
+	end
+	for _, group in ipairs(groups) do
+		if not group.key then
+			local key = tostring(group.root)
+			while used[key] do key = key .. "b" end
+			group.key, used[key] = key, true
+		end
+	end
+end
+
 return chains

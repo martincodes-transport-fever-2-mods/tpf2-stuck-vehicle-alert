@@ -11,7 +11,10 @@ local ROUND_REAL_S = 3     -- real time between two rounds, also on fast forward
 local EDGES_AHEAD = 2      -- how many path edges ahead a road vehicle looks for the one in front
 local TRACKS_AHEAD = 60    -- how many track pieces ahead a train is searched for
 local MAX_LOG = 50
-local SINGLE_TRAIN = 300000 -- automatic: a train waiting on its own is reported after this time
+-- Automatic: queues and vehicles waiting alone usually clear up by themselves, reported after this time
+local PATIENT = 600000
+-- These do not: reported right away
+local BLOCKED = { mutual = true, nopath = true, stopped = true }
 local CREEP = 30           -- only after this many metres does a vehicle count as having moved on
 
 local function gameTime()
@@ -217,6 +220,7 @@ end
 local function conclude(run)
 	local chain = run.chain
 	local now = chain.now
+	local previous = run.groups or {}
 	run.chain, run.now, run.groups = nil, now, {}
 	if next(chain.stuck) then
 		roadBlockers(run.standing, chain.blockerOf)
@@ -228,15 +232,11 @@ local function conclude(run)
 	for _, group in ipairs(run.groups) do
 		group.cause = causeOf(group, run.standing)
 		local normal = chain.auto and group.cause == "station" and #group.waiting == 0
-		-- Trains often wait alone for a clear track or for the train in front
-		-- (large map: 84 of 152 reports). The one in front may have stopped only just now
-		local stuck = #group.waiting + (chain.stuck[group.root] and 1 or 0)
-		if chain.auto and stuck == 1 and (group.cause == "signal" or group.cause == "moving") then
-			normal = now - group.since < SINGLE_TRAIN
-		end
+		if chain.auto and not BLOCKED[group.cause] and now - group.since < PATIENT then normal = true end
 		if not normal then kept[#kept + 1] = group end
 	end
 	run.groups = kept
+	chains.name(kept, previous)
 	-- Log every chain only once, so that causes can be verified
 	local logged = {}
 	for _, group in ipairs(run.groups) do

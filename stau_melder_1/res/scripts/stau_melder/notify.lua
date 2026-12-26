@@ -5,7 +5,7 @@ local notify = {}
 
 -- A jam is only found again after the waiting limit. Until then the list after
 -- loading is incomplete and must not withdraw the stored (maybe confirmed) jams
-local LONGEST_AUTO, SPARE = 300000, 10000
+local LONGEST_AUTO, SPARE = 600000, 10000
 
 function notify.send(run, config)
 	run.started = run.started or run.now
@@ -13,7 +13,7 @@ function notify.send(run, config)
 	local messages, signature, keys = {}, tostring(complete), {}
 	for i, group in ipairs(run.groups) do
 		local text = window.groupText(group, run.now)
-		messages[i] = { key = tostring(group.root), level = "important", text = text, entity = group.root,
+		messages[i] = { key = group.key, level = "important", text = text, entity = group.root,
 			sender = _("sm_title") }
 		keys[messages[i].key] = true
 		signature = signature .. "|" .. group.root .. " " .. text
