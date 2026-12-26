@@ -13,8 +13,8 @@ local TRACKS_AHEAD = 60    -- how many track pieces ahead a train is searched fo
 local MAX_LOG = 50
 -- Automatic: queues and vehicles waiting alone usually clear up by themselves, reported after this time
 local PATIENT = 600000
--- These do not: reported right away
-local BLOCKED = { mutual = true, nopath = true, stopped = true }
+-- These do not: reported right away. Not "stopped": timetable mods hold trains at stations that way
+local BLOCKED = { mutual = true, nopath = true }
 local CREEP = 30           -- only after this many metres does a vehicle count as having moved on
 
 local function gameTime()

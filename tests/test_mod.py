@@ -118,7 +118,7 @@ for name,front in pairs{clear={},moving={speed=9},stopping={}} do
  for i=1,58 do if name=="stopping" then PLACE[76]={i*100,0,0} end; play(10); assert(not button().visible,"single train reported too early: "..name.." "..i*10) end
  if name=="stopping" then E[76].MOVE_PATH.dyn.speed=9 end; play(40); assert(button().visible,"single train never reported: "..name) end
 -- A queue behind a train that moves or waits for a signal is traffic as well
-for name,front in pairs{moving={speed=9},signal={}} do
+for name,front in pairs{moving={speed=9},signal={},timetable={userStopped=true}} do
  reset(); add(77,front); add(78); add(79); blocked={[78]=77,[79]=77}; play(570); assert(not button().visible,"queue reported too early: "..name); play(70); assert(button().visible,"queue never reported: "..name) end
 -- One jam keeps its name when the front changes, so it is not announced again
 local jams=require "stau_melder/chains"; local known={}
@@ -126,8 +126,7 @@ local function keys(...) local g={...}; jams.name(g,known); known=g; local o={};
 assert(keys({root=1,waiting={2,3}})=="1"); assert(keys({root=2,waiting={3,4}})=="1"); assert(keys({root=3,waiting={4}},{root=9,waiting={}})=="1 9")
 assert(keys({root=1,waiting={7}},{root=4,waiting={5}})=="1b 1","a new jam never takes a name in use")
 assert(keys({root=5,waiting={}},{root=4,waiting={}})=="1 4","split: one part keeps the name")
--- Stopped by the player, trains blocking each other and a train without a path are reported right away
-reset(); add(77,{userStopped=true}); add(78); add(79); blocked={[78]=77,[79]=77}; play(120); assert(button().visible,"stopped by the player")
+-- Trains blocking each other and a train without a path are reported right away
 reset(); add(78); add(79); blocked={[78]=79,[79]=78}; play(120); assert(button().visible,"mutual")
 reset(); add(78,{noPath=true}); play(120); assert(button().visible,"no path")
 reset(); game.config.stauMelder.minutes=false; add(71,{line=900,carrier=0}); play(75); assert(not button().visible); play(560); assert(button().visible)
