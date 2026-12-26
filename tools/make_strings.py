@@ -1,4 +1,4 @@
-# Erzeugt strings.lua. Ein Text je Zeile, Reihenfolge wie in KEYS.
+# Generates strings.lua. One text per line, in the order of KEYS.
 import os
 KEYS="""name desc param_wait param_wait_tip wait_auto param_vehicles param_vehicles_tip vehicles_all vehicles_rail
 button tooltip title jump none since waiting involved more

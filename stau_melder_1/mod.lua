@@ -27,9 +27,9 @@ function data()
 		},
 		runFn = function(settings, modParams)
 			local own = modParams and modParams[getCurrentModId()] or {}
-			-- Das Spielskript liest die Einstellung von hier
+			-- The game script reads the setting from here
 			game.config.stauMelder = {
-				-- false: automatisch, je Linie gemessen
+				-- false: automatic, measured per line
 				minutes = ({ false, 1, 2, 3, 5, 10 })[(own.waitTime or 0) + 1] or false,
 				railOnly = own.vehicles == 1,
 			}

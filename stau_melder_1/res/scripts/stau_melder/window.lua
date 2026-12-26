@@ -1,17 +1,17 @@
--- Knopf neben den Hinweisen des Spiels und das Fenster mit der Liste.
--- Alle Zeilen werden einmal angelegt und danach nur noch beschriftet.
+-- Button next to the game's warnings and the window with the list.
+-- All rows are created once and only relabelled afterwards.
 local window = {}
 
 local ROWS = 10
 local MAX_NAMES = 3
 local ID = "stauMelder."
 
-local shown = {}     -- Fahrzeug je Zeile
+local shown = {}     -- vehicle per row
 local current, currentTime = {}, 0
--- Im Klick selbst findet das Spiel die Texte des Mods nicht (Titel hiess dann "SM_TITLE"),
--- deshalb merkt sich der Klick nur den Wunsch und das naechste Bild baut das Fenster
+-- Inside the click itself the game does not find the mod's texts (the title read "SM_TITLE"),
+-- so the click only notes the wish and the next frame builds the window
 local toggle = false
-local settle = 0     -- so viele Bilder lang den Knopf noch ausrichten
+local settle = 0     -- how many more frames to keep aligning the button
 
 local function tr(key, ...) return string.format(_(key), ...) end
 local function byId(name) return api.gui.util.getById(ID .. name) end
@@ -52,7 +52,7 @@ end
 local function guarded(fn)
 	return function()
 		local ok, err = pcall(fn)
-		if not ok then print("[Stau-Melder] Klick: " .. tostring(err)) end
+		if not ok then print("[Stau-Melder] Click: " .. tostring(err)) end
 	end
 end
 
@@ -97,14 +97,14 @@ local function openWindow()
 		win = api.gui.comp.Window.new(_("sm_title"), content)
 		win:setId(ID .. "window")
 		win:addHideOnCloseHandler()
-		win:setPosition(990, 80) -- links oeffnet der Industrie-Arbeiter
+		win:setPosition(990, 80) -- the Industrie-Arbeiter window opens on the left
 	end
 	fillWindow()
 	win:setVisible(true, false)
 end
 
--- Rechts neben das Ausrufezeichen des Spiels (links sitzt der Industrie-Arbeiter). Das
--- Menue legt neue Teile sonst in die Bildmitte. Die Breite steht erst ein Bild spaeter fest.
+-- Right of the game's exclamation mark (Industrie-Arbeiter sits on the left). Otherwise the
+-- menu puts new parts in the middle of the screen. The width is only known one frame later.
 local function placeButton()
 	local button, icon = byId("button"), api.gui.util.getById("menu.warningsButton")
 	if not button or not icon then return end
@@ -112,7 +112,7 @@ local function placeButton()
 	local layout, area = parent:getLayout(), parent:getContentRect()
 	local own, at = button:getContentRect(), icon:getContentRect()
 	if own.w == 0 or area.w <= own.w or area.h <= own.h then return end
-	-- Ohne Hinweise ist das Ausrufezeichen ausgeblendet, dann zaehlt sein ueblicher Platz
+	-- Without warnings the exclamation mark is hidden, then its usual spot counts
 	local x = at.w > 0 and at.x + at.w or area.w / 2 + 18
 	local y = at.w > 0 and at.y + (at.h - own.h) / 2 or 14
 	for i = 0, layout:getNumItems() - 1 do
@@ -123,8 +123,8 @@ local function placeButton()
 	end
 end
 
--- Jedes Bild aufgerufen: oeffnet das Fenster nach einem Klick und richtet den Knopf kurz
--- nach einer Aenderung aus
+-- Called every frame: opens the window after a click and aligns the button
+-- for a short while after a change
 function window.settle()
 	if toggle then
 		toggle = false
@@ -135,7 +135,7 @@ function window.settle()
 	placeButton()
 end
 
--- Neben das Ausrufezeichen des Spiels, sonst in die Infoleiste
+-- Next to the game's exclamation mark, else in the info bar
 local function createButton()
 	local text = api.gui.comp.TextView.new("")
 	text:setId(ID .. "count")
@@ -151,14 +151,14 @@ local function createButton()
 		place = "Infoleiste"
 		game.gui.boxLayout_addItem("gameInfo.layout", ID .. "button")
 	end
-	print("[Stau-Melder] Knopf eingesetzt: " .. place)
+	print("[Stau-Melder] Button added: " .. place)
 	return button
 end
 
 function window.show(groups, now)
 	current, currentTime = groups, now
 	local button = byId("button")
-	-- Ohne Stau gibt es auch keinen Knopf
+	-- No jam, no button
 	if not button and #groups == 0 then return end
 	button = button or createButton()
 	byId("count"):setText(tr("sm_button", #groups))

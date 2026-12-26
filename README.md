@@ -1,12 +1,8 @@
-# Stuck Vehicle Alert / Stau-Melder
+# Stuck Vehicle Alert
 
 A mod for **Transport Fever 2** that tells you when vehicles are stuck, why, and who is waiting behind them.
 
-[English](#english) · [Deutsch](#deutsch) · [Development](#development)
-
 > **Status:** tested in the game on a small map and on a large one (95,000 residents, 494 vehicles). See the open points in [CLAUDE.md](CLAUDE.md).
-
-## English
 
 If a vehicle stands still outside a station for an unusually long time, a red button "Stuck: 2" appears at the top next to the game's warnings. Click it for the list, click the symbol in a row to jump to the vehicle.
 
@@ -39,42 +35,9 @@ Not recognisable: which signal is red, and jams caused by private cars, traffic 
 
 **Manual installation:** copy `stau_melder_1` to `<Steam>/userdata/<ID>/1066780/local/mods/` and activate the mod when loading a game.
 
-## Deutsch
-
-Steht ein Fahrzeug außerhalb einer Station ungewöhnlich lange, erscheint oben neben den Hinweisen des Spiels ein roter Knopf „Stau: 2“. Ein Klick öffnet die Liste, das Symbol in einer Zeile springt zum Fahrzeug.
-
-- **Ketten statt Einzelmeldungen:** Stehen drei Züge und zwei davon nur wegen des ersten, gibt es einen Eintrag: den ersten Zug, seine Ursache und die beiden dahinter.
-- **Nicht gemeldet:** Halte an Stationen, Fahrzeuge im Depot, selbst angehaltene Fahrzeuge (außer sie blockieren andere).
-- Funktioniert in laufenden Spielständen, speichert dort nichts und ändert nichts an der Simulation.
-- Prüft höchstens 4 Fahrzeuge pro Bild, egal wie groß die Karte ist.
-- 13 Sprachen.
-
-| Einstellung | Werte | Ab Werk |
-|---|---|---|
-| Melden nach | Automatisch oder 1 / 2 / 3 / 5 / 10 Minuten Spielzeit bei normaler Geschwindigkeit | Automatisch |
-| Fahrzeuge | Alle / Nur Züge | Alle |
-
-**Automatisch** misst je Linie, wie lange Fahrzeuge üblicherweise warten, und meldet ab dem Zweieinhalbfachen, frühestens nach 1 und spätestens nach 5 Minuten. Solange eine Linie noch kaum gemessen ist, gelten 90 Sekunden. Wartet ein einzelnes Straßenfahrzeug auf einen freien Platz an der Station, ist das normal und wird nur gemeldet, wenn dahinter andere festhängen. Mit einer festen Zeit siehst du auch diese. Nach dem Laden beginnt die Messung neu.
-
-**Welche Ursachen erkennbar sind**
-
-| Anzeige | Züge | Busse, Lkw, Straßenbahnen | Schiffe, Flugzeuge |
-|---|---|---|---|
-| Findet keinen Weg | ja | ja | ja |
-| Wartet hinter einem anderen Fahrzeug | ja, wenn der andere Zug auf seinem Weg steht | geschätzt, nur dicht dahinter | nein |
-| Blockieren sich gegenseitig | ja | selten | nein |
-| Von dir angehaltenes Fahrzeug blockiert | ja | ja, nur dicht dahinter | nein |
-| Fahrzeug an einer Station blockiert | ja | nein | nein |
-| Wartet auf freien Platz an der Station | nein | ja | nein |
-| Wartet auf freie Strecke | immer dann, wenn nichts anderes zutrifft | – | – |
-
-Nicht erkennbar: welches Signal rot ist, und Staus durch Privatautos, Ampeln oder Bahnübergänge. Dort steht „Grund nicht erkennbar“. Ein Fahrzeug, das fertig geladen hat, aber nicht aus der Station kommt, wird möglicherweise nicht von sich aus gemeldet.
-
-**Installation von Hand:** den Ordner `stau_melder_1` nach `<Steam>/userdata/<ID>/1066780/local/mods/` kopieren und den Mod beim Laden aktivieren.
-
 ## Development
 
-Internals and findings about the game: see [CLAUDE.md](CLAUDE.md) (German).
+Internals and findings about the game: see [CLAUDE.md](CLAUDE.md).
 
 ```bash
 pip install lupa

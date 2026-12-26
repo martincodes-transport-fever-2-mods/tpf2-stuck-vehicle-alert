@@ -1,4 +1,4 @@
-# Prueft alle Sprachen: gleiche Texte, gleiche Platzhalter, jeder im Mod benutzte Text vorhanden.
+# Checks all languages: same texts, same placeholders, every text used by the mod present.
 import glob,os,re,sys
 if os.environ.get('LUPA_PATH'): sys.path.insert(0,os.environ['LUPA_PATH'])
 from lupa import lua52
@@ -18,4 +18,4 @@ code=''.join(open(f,encoding='utf8').read() for f in glob.glob(M+'**/*.lua',recu
 used=set(re.findall(r'"(sm_[a-z_]+)"',code)); prefixes={u for u in used if u.endswith('_')}
 assert not {u for u in used-prefixes if u not in en},{u for u in used-prefixes if u not in en}
 assert not {k for k in en if k not in used and not any(k.startswith(p) for p in prefixes)},'unbenutzt'
-print(len(langs),'Sprachen ok')
+print(len(langs),'languages ok')

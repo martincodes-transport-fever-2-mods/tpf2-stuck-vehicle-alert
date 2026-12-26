@@ -1,17 +1,17 @@
--- Findet stehende Fahrzeuge. Pro Bild werden nur wenige geprueft, eine Runde
--- ueber alle Fahrzeuge verteilt sich so auf viele Bilder.
+-- Finds standing vehicles. Only a few are checked per frame, so one round
+-- over all vehicles is spread over many frames.
 local chains = require "stau_melder/chains"
 local patience = require "stau_melder/patience"
 
 local scan = {}
 
 scan.PER_FRAME = 4
-local ROUND_GAME_MS = 5000 -- Spielzeit zwischen zwei Runden, in der Pause ruht alles
-local ROUND_REAL_S = 3     -- echte Zeit zwischen zwei Runden, auch im Schnelllauf
-local EDGES_AHEAD = 2      -- so viele Wegstuecke voraus sucht ein Strassenfahrzeug seinen Vordermann
-local TRACKS_AHEAD = 60    -- so viele Gleisstuecke voraus wird ein Zug gesucht
+local ROUND_GAME_MS = 5000 -- game time between two rounds, nothing happens while paused
+local ROUND_REAL_S = 3     -- real time between two rounds, also on fast forward
+local EDGES_AHEAD = 2      -- how many path edges ahead a road vehicle looks for the one in front
+local TRACKS_AHEAD = 60    -- how many track pieces ahead a train is searched for
 local MAX_LOG = 50
-local CREEP = 30           -- erst nach so vielen Metern gilt ein Fahrzeug als weitergefahren
+local CREEP = 30           -- only after this many metres does a vehicle count as having moved on
 
 local function gameTime()
 	return api.engine.getComponent(api.engine.util.getWorld(), api.type.ComponentType.GAME_TIME).gameTime
@@ -33,9 +33,9 @@ local function newRound(run, now)
 	run.standing = run.standing or {}
 	run.lines = run.lines or {}
 	run.nextGame, run.nextReal = now + ROUND_GAME_MS, os.clock() + ROUND_REAL_S
-	-- Nur unterwegs: Depot und Halt an der Station bleiben aussen vor
+	-- Only en route: depot and stops at stations are left out
 	for _, state in ipairs({ State.EN_ROUTE, State.GOING_TO_DEPOT }) do
-		-- Zahlen sofort kopieren, das Ergebnis selbst gilt nur in diesem Bild
+		-- Copy numbers right away, the result itself is only valid in this frame
 		local result = api.engine.system.transportVehicleSystem.getVehiclesWithState(state)
 		for i = 1, #result do run.queue[#run.queue + 1] = result[i] end
 	end
@@ -52,7 +52,7 @@ local function near(a, b)
 	return (a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 < CREEP ^ 2
 end
 
--- Steht das Fahrzeug, kommt seine Lage zurueck, sonst nil. Zweiter Wert: es faehrt gerade
+-- Returns the position if the vehicle is standing, else nil. Second value: it is moving
 local function readStanding(id, config)
 	local T, Carrier, State = api.type.ComponentType, api.type.enum.Carrier, api.type.enum.TransportVehicleState
 	local tv = vehicle(id)
@@ -60,7 +60,7 @@ local function readStanding(id, config)
 	local carrier = tv.carrier
 	if config.railOnly and carrier ~= Carrier.RAIL then return end
 	local info = { rail = carrier == Carrier.RAIL, userStopped = tv.userStopped, noPath = tv.noPath, line = tv.line, ahead = {} }
-	-- Schiffe und Flugzeuge haben keinen MOVE_PATH, eine falsche Abfrage kann das Spiel stoeren
+	-- Ships and aircraft have no MOVE_PATH, a wrong query can upset the game
 	if carrier == Carrier.AIR or carrier == Carrier.WATER then
 		local move = api.engine.getComponent(id, T.MOVE_PATH_AIRCRAFT)
 		if not move or move.speed >= 0.1 then return nil, move ~= nil end
@@ -69,7 +69,7 @@ local function readStanding(id, config)
 	end
 	local move = api.engine.getComponent(id, T.MOVE_PATH)
 	if not move or move.dyn.speed >= 0.1 then return nil, move ~= nil end
-	local edges, at = move.path.edges, move.dyn.pathPos.edgeIndex + 1 -- das Spiel zaehlt ab 0
+	local edges, at = move.path.edges, move.dyn.pathPos.edgeIndex + 1 -- the game counts from 0
 	info.key, info.pos = edgeKey(edges, at) or "", move.dyn.pathPos.pos01
 	info.approaching = move.dyn.approachingStation
 	info.blocked, info.timeStanding = move.blocked, move.dyn.timeStanding
@@ -85,24 +85,24 @@ local function check(run, config, id, now)
 	run.seen[id] = true
 	if info or (moving and old) then
 		local here = placeOf(id)
-		-- In einer Schlange ruecken Fahrzeuge immer wieder ein paar Meter vor: die Zeit laeuft weiter
+		-- In a queue vehicles keep creeping a few metres: the time keeps running
 		local stays = old and near(old.place, here)
 		if info then
-			-- Von Hand angehalten oder wieder freigegeben: die Zeit beginnt neu
+			-- Stopped or released by hand: the time starts over
 			stays = stays and old.userStopped == info.userStopped
 			info.since, info.place = stays and old.since or now, stays and old.place or here
 		elseif stays and not old.userStopped then
 			info = old
 		end
 	end
-	-- Wieder angefahren: diese Wartezeit war fuer die Linie offenbar normal
+	-- Moving again: this wait was apparently normal for the line
 	if old and not old.userStopped and not old.noPath and (not info or info.since ~= old.since) and vehicle(id) then
 		patience.learn(run.lines, old.line, now - old.since)
 	end
 	run.standing[id] = info
 end
 
--- Der erste andere Zug auf den Gleisen, die vor diesem Zug liegen
+-- The first other train on the tracks ahead of this train
 local function trainAhead(id)
 	local tv, move = vehicle(id), api.engine.getComponent(id, api.type.ComponentType.MOVE_PATH)
 	if not tv or not move then return end
@@ -116,8 +116,8 @@ local function trainAhead(id)
 			tracks[#tracks + 1] = track
 		end
 	end
-	-- Fragt die ersten count Gleisstuecke ab: ein fremder Zug darauf und wie viele es sind.
-	-- Auf grossen Karten kostet jede Abfrage 1 bis 2 ms, egal wie viele Stuecke
+	-- Queries the first count track pieces: a foreign train on them and how many there are.
+	-- On large maps every query costs 1 to 2 ms, no matter how many pieces
 	local function others(count)
 		local list, first, number = {}, nil, 0
 		for i = 1, count do list[i] = tracks[i] end
@@ -130,7 +130,7 @@ local function trainAhead(id)
 	if #tracks == 0 then return end
 	local best, number = others(#tracks)
 	if number <= 1 then return best end
-	-- Mehrere Zuege voraus: durch Halbieren das vorderste belegte Stueck finden
+	-- Several trains ahead: find the first occupied piece by halving
 	local low, high = 1, #tracks
 	while low < high do
 		local middle = math.floor((low + high) / 2)
@@ -140,8 +140,8 @@ local function trainAhead(id)
 	return best
 end
 
--- trainMoveSystem.getBlockedTrains() hilft hier nicht: am Signal wartende Zuege fehlen dort.
--- Ein Zug pro Bild; true, wenn alle geprueft sind
+-- trainMoveSystem.getBlockedTrains() is no help here: trains waiting at a signal are missing.
+-- One train per frame; true once all are checked
 local function railStep(chain, standing)
 	local id = table.remove(chain.todo)
 	if not id then return true end
@@ -149,12 +149,12 @@ local function railStep(chain, standing)
 	chain.done[id] = true
 	local ahead = trainAhead(id)
 	chain.blockerOf[id] = ahead
-	-- Steht auch der Vordermann, geht die Kette dort weiter
+	-- If the one in front is standing too, the chain continues there
 	if ahead and standing[ahead] and not standing[ahead].userStopped then chain.todo[#chain.todo + 1] = ahead end
 	return false
 end
 
--- Strasse: der naechste Stehende auf demselben oder den folgenden Wegstuecken
+-- Road: the closest standing vehicle on the same or the following path edges
 local function roadBlockers(standing, blockerOf)
 	local byEdge = {}
 	for id, info in pairs(standing) do
@@ -192,7 +192,7 @@ local function causeOf(group, standing)
 	if tv.state == api.type.enum.TransportVehicleState.AT_TERMINAL then return "terminal" end
 	local info = standing[group.root]
 	if not info then return "moving" end
-	-- Bei Zuegen steht approachingStation auch am Signal auf der Strecke auf true
+	-- For trains approachingStation is also true at a signal out on the line
 	if info.rail then return "signal" end
 	return info.approaching and "station" or "unknown"
 end
@@ -212,7 +212,7 @@ local function finish(run, config, now)
 	run.queue, run.chain = nil, chain
 end
 
--- Alle Vordermaenner bekannt: Ketten bilden und Ursachen bestimmen
+-- All vehicles in front known: build chains and determine causes
 local function conclude(run)
 	local chain = run.chain
 	local now = chain.now
@@ -221,8 +221,8 @@ local function conclude(run)
 		roadBlockers(run.standing, chain.blockerOf)
 		run.groups = chains.group(chain.stuck, chain.blockerOf)
 	end
-	-- Lkw warten im Gueterverkehr staendig einzeln auf einen freien Ladeplatz. In der Automatik
-	-- zaehlt das nur, wenn sich dahinter etwas staut (Test: 21 von 23 Meldungen waren solche Lkw)
+	-- In cargo traffic trucks constantly wait alone for a free loading bay. In automatic mode
+	-- that only counts if something queues behind (test: 21 of 23 reports were such trucks)
 	local kept = {}
 	for _, group in ipairs(run.groups) do
 		group.cause = causeOf(group, run.standing)
@@ -230,7 +230,7 @@ local function conclude(run)
 		if not normal then kept[#kept + 1] = group end
 	end
 	run.groups = kept
-	-- Jede Kette nur einmal ins Log, damit sich Ursachen nachpruefen lassen
+	-- Log every chain only once, so that causes can be verified
 	local logged = {}
 	for _, group in ipairs(run.groups) do
 		local text = group.root .. " " .. group.cause
@@ -238,7 +238,7 @@ local function conclude(run)
 		if not (run.logged or {})[text] and (run.logCount or 0) < MAX_LOG then
 			run.logCount = (run.logCount or 0) + 1
 			local info = run.standing[group.root] or {}
-			print("[Stau-Melder] Fahrzeug " .. text .. ", dahinter: " .. table.concat(group.waiting, " ")
+			print("[Stau-Melder] Vehicle " .. text .. ", behind it: " .. table.concat(group.waiting, " ")
 				.. ", blocked " .. tostring(info.blocked) .. ", timeStanding " .. tostring(info.timeStanding)
 				.. ", selbst gemessen " .. tostring(info.since and now - info.since))
 		end
@@ -246,7 +246,7 @@ local function conclude(run)
 	run.logged = logged
 end
 
--- Ein kleiner Schritt pro Bild. true, wenn run.groups gerade neu berechnet wurde
+-- One small step per frame. true if run.groups has just been recalculated
 function scan.step(run, config)
 	if run.chain then
 		local ok, done = pcall(railStep, run.chain, run.standing)
@@ -254,7 +254,7 @@ function scan.step(run, config)
 			run.chain.todo = {}
 			if not run.railError then
 				run.railError = true
-				print("[Stau-Melder] Zugketten nicht lesbar: " .. tostring(done))
+				print("[Stau-Melder] Cannot read train chains: " .. tostring(done))
 			end
 		end
 		if ok and not done then return false end

@@ -1,5 +1,5 @@
-# Zeichnet image_00.tga (320 x 180) fuer die Mod-Liste: drei Zuege hintereinander,
-# der vorderste rot. Ohne Zusatzpakete.
+# Draws image_00.tga (320 x 180) for the mod list: three trains in a row,
+# the front one red. No extra packages.
 import os
 W,H=320,180
 px=[[(34,42,50)]*W for _ in range(H)]

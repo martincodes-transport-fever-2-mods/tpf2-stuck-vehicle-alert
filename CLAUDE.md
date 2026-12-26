@@ -1,88 +1,90 @@
-# Stau-Melder: Hinweise für die Entwicklung
+# Stuck Vehicle Alert: development notes
 
-Mod für Transport Fever 2 (Lua 5.2, Spielversion 35924). Meldet Fahrzeuge, die unterwegs zu lange stehen, mit Verursacher und Wartenden. Was er für Spieler tut und welche Ursachen erkennbar sind, steht in der README.
+Mod for Transport Fever 2 (Lua 5.2, game build 35924). Reports vehicles that stand too long on the way, with the culprit and those waiting behind it. What it does for players and which causes can be recognised is in the README.
 
-**Stand 23.12.2026:** auf einer kleinen Testkarte und einer Kopie der großen Karte im Spiel geprüft, auch als eigener Mod.
+**As of 2026-12-23:** verified in the game on a small test map and a copy of the large map, also as a standalone mod.
 
-## Was dem Nutzer wichtig ist
+## What matters to the user
 
-- Funktioniert in laufenden Spielständen ohne Handarbeit.
-- Sparsam: große Karte mit rund 75 Mods. Pro Bild nur wenige Fahrzeuge, nie alle auf einmal.
-- Den eigentlichen Verursacher zeigen, nicht jeden Wartenden einzeln.
-- Melden, wenn die Zeit wirklich ungewöhnlich ist, statt nach fester Frist (3 Minuten fand der Nutzer zu lang). Deshalb misst der Mod ab Werk selbst.
-- Kurze, neutrale Texte in allen 13 Sprachen.
-- Nur in einer Spielstand-Kopie oder auf einer Testkarte testen, nie im echten Spielstand. Vor einem Test im Spiel fragen.
-- Nicht veröffentlichen ohne ausdrückliches OK.
+- Works in running savegames without manual steps.
+- Lightweight: large map with about 75 mods. Only a few vehicles per frame, never all at once.
+- Show the actual culprit, not every waiting vehicle separately.
+- Report when the time really is unusual, not after a fixed limit (the user found 3 minutes too long). That is why the mod measures by itself by default.
+- Short, neutral texts in all 13 languages.
+- Test only in a copy of a savegame or on a test map, never in the real savegame. Ask before testing in the game.
+- Do not publish without explicit approval.
 
-## Aufbau (`stau_melder_1/`)
+## Layout (`stau_melder_1/`)
 
-| Datei | Aufgabe |
+The folder name and the `stau_melder` identifiers are the mod's ID in savegames. Do not rename them.
+
+| File | Purpose |
 |---|---|
-| `mod.lua` | Einstellungen, legt sie in `game.config.stauMelder` ab |
-| `strings.lua` | **erzeugt** von `tools/make_strings.py`, nur dort ändern |
-| `image_00.tga` | **erzeugt** von `tools/make_icon.py` |
-| `res/config/game_script/stau_melder.lua` | Einstieg, nur `guiUpdate`; schaltet sich nach 5 Fehlern ab |
-| `res/config/style_sheet/stau_melder.lua` | Farbe des Knopfs |
-| `res/scripts/stau_melder/scan.lua` | Fahrzeuge reihum prüfen, Vordermann und Ursache bestimmen |
-| `.../chains.lua` | Wartende zu Ketten zusammenfassen, reine Rechnung |
-| `.../patience.lua` | lernt je Linie die übliche Wartezeit und daraus die Meldegrenze |
-| `.../window.lua` | Knopf und Fenster |
+| `mod.lua` | settings, stored in `game.config.stauMelder` |
+| `strings.lua` | **generated** by `tools/make_strings.py`, edit only there |
+| `image_00.tga` | **generated** by `tools/make_icon.py` |
+| `res/config/game_script/stau_melder.lua` | entry point, `guiUpdate` only; switches off after 5 errors |
+| `res/config/style_sheet/stau_melder.lua` | button colour |
+| `res/scripts/stau_melder/scan.lua` | checks vehicles in turn, finds the one in front and the cause |
+| `.../chains.lua` | groups waiting vehicles into chains, pure computation |
+| `.../patience.lua` | learns the usual waiting time per line and derives the report limit |
+| `.../window.lua` | button and window |
 
-Der Mod läuft **nur in der Oberfläche**. Sie darf die Engine lesen, deshalb braucht es weder `save`/`load` noch Script-Events, und der Spielstand bleibt unberührt. Standzeiten und gelernte Wartezeiten beginnen nach dem Laden neu.
+The mod runs **in the UI only**. The UI may read the engine, so it needs neither `save`/`load` nor script events, and the savegame stays untouched. Standing times and learned waiting times start over after loading.
 
-## Was die Spiel-API hergibt
+## What the game API offers
 
-Quellen: [API-Dokumentation](https://transportfever2.com/wiki/api/index.html), Zeichenketten in `TransportFever2.exe`.
+Sources: [API documentation](https://transportfever2.com/wiki/api/index.html), strings in `TransportFever2.exe`.
 
-- `transportVehicleSystem.getVehiclesWithState(state)`: `EN_ROUTE` und `GOING_TO_DEPOT` lassen Station und Depot von selbst weg. Die Liste der Fahrzeugnummern wird einmal pro Runde geholt, die Fahrzeuge selbst werden verteilt gelesen.
+- `transportVehicleSystem.getVehiclesWithState(state)`: `EN_ROUTE` and `GOING_TO_DEPOT` leave out station and depot by themselves. The list of vehicle ids is fetched once per round, the vehicles themselves are read spread out.
 - `TRANSPORT_VEHICLE`: `state`, `noPath`, `userStopped`, `carrier`, `line`.
-- `MOVE_PATH`: `dyn.speed`, `dyn.pathPos`, `dyn.approachingStation`, `path.edges`. Außerdem `blocked` und `dyn.timeStanding`, deren Bedeutung nicht dokumentiert ist. Der Mod misst die Standzeit deshalb selbst über `GAME_TIME.gameTime` und schreibt beide Werte nur ins Log.
-- Schiffe und Flugzeuge haben `MOVE_PATH_AIRCRAFT` statt `MOVE_PATH`.
-- `transportVehicleSystem.getVehicles(gleise, false)`: welche Fahrzeuge gerade auf diesen Gleisstücken sind. Damit findet der Mod den Vordermann eines Zugs.
-- Für die Straße wurde nichts Vergleichbares gefunden. Der Vordermann wird über gleiche oder die zwei folgenden Wegstücke geschätzt.
-- **Eingebaute Hinweise:** Knopf `menu.warningsButton`, Fenster `warningsWindow`. In der API-Dokumentation steht keine Funktion, um dort Einträge hinzuzufügen, deshalb der eigene Knopf daneben. Für Fahrzeuge finden sich in der Spieldatei nur die Hinweise „No path“ und „Trains mutually blocked“.
+- `MOVE_PATH`: `dyn.speed`, `dyn.pathPos`, `dyn.approachingStation`, `path.edges`. Also `blocked` and `dyn.timeStanding`, whose meaning is undocumented. The mod therefore measures the standing time itself via `GAME_TIME.gameTime` and only writes both values to the log.
+- Ships and aircraft have `MOVE_PATH_AIRCRAFT` instead of `MOVE_PATH`.
+- `transportVehicleSystem.getVehicles(tracks, false)`: which vehicles are currently on these track pieces. This is how the mod finds the train in front.
+- Nothing comparable was found for roads. The vehicle in front is estimated from the same or the two following path edges.
+- **Built-in warnings:** button `menu.warningsButton`, window `warningsWindow`. The API documentation lists no function to add entries there, hence the separate button next to it. For vehicles the game binary only contains the warnings "No path" and "Trains mutually blocked".
 
-## Vorhandene Mods (Suche am 23.12.2026)
+## Existing mods (searched 2026-12-23)
 
-Beschreibungen von rund 680 Workshop-Einträgen durchsucht, keiner beschreibt eine Meldung für festsitzende Fahrzeuge. Am nächsten: „Statistics++“ (3238328414, Angaben zu Zügen, die am Signal warten) und „Advanced Statistics“ (2454731512, Anzahl wartender Fahrzeuge). Beide wurden nur anhand der Beschreibung beurteilt. Die Filebase von transportfever.net wurde nicht durchsucht.
+Searched the descriptions of about 680 Workshop entries, none describes a report for stuck vehicles. Closest: "Statistics++" (3238328414, information on trains waiting at signals) and "Advanced Statistics" (2454731512, number of waiting vehicles). Both were judged by their description only. The transportfever.net filebase was not searched.
 
-## Im Spiel geprüft (23.12.2026, Testkarte mit 3 Bussen und 2 Zügen)
+## Verified in the game (2026-12-23, test map with 3 buses and 2 trains)
 
-- Knopf sitzt rechts neben dem Ausrufezeichen, Liste, Sprung und Fahrzeugfenster funktionieren.
-- `gameTime` zählt Millisekunden. `timeStanding` springt zurück und `blocked` war immer 0, beide sind unbrauchbar.
-- Straße: `pos01` zählt in Fahrtrichtung. Wartende Busse überholen sich manchmal über die Nebenspur, der später Gekommene kann also vorne stehen.
-- In einer Schlange rücken Fahrzeuge immer wieder ein paar Meter vor. Die Standzeit beginnt deshalb erst nach 30 m neu.
-- **`getBlockedTrains()` ist unbrauchbar:** Ein Zug am Signal hinter einem anderen fehlt dort, nur gegenseitig blockierte Züge erscheinen (als einfache Liste von Zügen). Stattdessen sucht der Mod mit `transportVehicleSystem.getVehicles({ Gleis }, false)` den ersten Zug auf dem eigenen Weg, etwa 0,06 ms je Abfrage.
-- `approachingStation` ist bei Zügen auch am Signal auf der Strecke wahr und zählt deshalb nur auf der Straße.
-- `menu.warningsButton` liegt in einem frei positionierenden Layout: `addItem` legt in die Bildmitte, erst `layout:setAlignment(nummer, x, y)` schiebt an den Platz. Links daneben sitzt der Knopf des Industrie-Arbeiters.
-- `openWindow(id, false, 0)` braucht alle drei Angaben.
-- Texte nie im Klick übersetzen, sondern im nächsten Bild (`window.settle`).
+- The button sits right of the exclamation mark; list, jump and vehicle window work.
+- `gameTime` counts milliseconds. `timeStanding` jumps back and `blocked` was always 0, both are useless.
+- Road: `pos01` counts in driving direction. Waiting buses sometimes overtake each other on the side lane, so a later arrival can be in front.
+- In a queue vehicles keep creeping a few metres. The standing time therefore only restarts after 30 m.
+- **`getBlockedTrains()` is useless:** a train at a signal behind another one is missing, only mutually blocked trains appear (as a flat list of trains). Instead the mod uses `transportVehicleSystem.getVehicles({ track }, false)` to find the first train on its own path, about 0.06 ms per query.
+- `approachingStation` is also true for trains at a signal out on the line and therefore only counts on roads.
+- `menu.warningsButton` sits in a free-positioning layout: `addItem` puts things in the middle of the screen, only `layout:setAlignment(index, x, y)` moves them into place. Left of it sits the Industrie-Arbeiter button.
+- `openWindow(id, false, 0)` needs all three arguments.
+- Never translate texts inside a click, do it in the next frame (`window.settle`).
 
-## Große Karte (23.12.2026, 95.000 Einwohner, 494 Fahrzeuge)
+## Large map (2026-12-23, population 95,000, 494 vehicles)
 
-- Bildrate mit und ohne beide Mods gleich (45 und 44 Bilder/s, je 16 s gemessen).
-- `getVehicles` kostet dort 1 bis 2 ms je Abfrage, egal wie viele Gleisstücke. Deshalb ein Zug pro Bild und Halbieren statt Stück für Stück, vorher gab es einen Ruckler von 0,9 s. Danach 0,2 ms im Mittel, höchstens 13 ms.
-- `userStopped` setzt auch der Fahrplan-Mod (Timetables), wenn er Fahrzeuge in der Station hält. Darum heißt der Text „angehalten (von dir oder einem Mod)“.
-- Einzelne Lkw vor einer Ladestation sind der Normalfall und machten fast alle Meldungen aus.
+- Same frame rate with and without both mods (45 and 44 fps, 16 s each).
+- `getVehicles` costs 1 to 2 ms per query there, no matter how many track pieces. Hence one train per frame and halving instead of piece by piece; before that there was a 0.9 s stutter. Afterwards 0.2 ms on average, 13 ms at most.
+- `userStopped` is also set by the Timetables mod when it holds vehicles in a station. Hence the text "stopped (by you or a mod)".
+- Single trucks at a loading station are the normal case and made up almost all reports.
 
-## Im Spiel noch zu prüfen
+## Still to verify in the game
 
-1. Zug, der fertig beladen nicht aus der Station kommt (`AT_TERMINAL`): Er meldet sich selbst nicht, erscheint aber als Verursacher, wenn andere auf ihn warten.
-2. Weichen und Kreuzungen: Steht der Blockierende nicht auf dem eigenen Weg, nennt der Mod nur „wartet auf freie Strecke“.
-3. Fühlen sich die Zeiten der Automatik über mehrere Stunden Spiel richtig an?
-4. Schiffe und Flugzeuge.
+1. A train that is fully loaded but cannot leave the station (`AT_TERMINAL`): it does not report itself, but appears as the culprit when others wait for it.
+2. Switches and crossings: if the blocking train is not on its own path, the mod only says "waiting for a clear track".
+3. Do the automatic times feel right over several hours of play?
+4. Ships and aircraft.
 
-## Arbeitsweise
+## How to work
 
-1. Belegen statt raten: Spieldateien, API-Dokumentation oder Log.
-2. Ändern, Tests anpassen, `tests/run.sh` ausführen. Die nachgebaute API bricht bei unbekannten Feldern ab.
-3. Im Spiel prüfen, im Log (`crash_dump/stdout.txt`) nach `[Stau-Melder]` suchen.
+1. Verify instead of guessing: game files, API documentation or log.
+2. Test first: adjust the tests, then change the code, then run `tests/run.sh`. The fake API aborts on unknown fields.
+3. Check in the game and search the log (`crash_dump/stdout.txt`) for `[Stau-Melder]`.
 
-Zum Installieren TF2 beenden und `stau_melder_1` nach `<Steam>/userdata/<ID>/1066780/local/mods/` kopieren. Nie überschreiben, während das Spiel läuft.
+To install, quit TF2 and copy `stau_melder_1` to `<Steam>/userdata/<ID>/1066780/local/mods/`. Never overwrite it while the game is running.
 
-## Regeln
+## Rules
 
-- Kommentare und Log-Meldungen auf Deutsch, im Lua-Quelltext ohne Umlaute.
-- API-Ergebnisse nicht über mehrere Bilder aufheben, Nummern sofort kopieren.
-- Komponenten nur abfragen, wenn das Objekt noch existiert und zur Fahrzeugart passt.
-- Fensterteile einmal anlegen und danach nur beschriften, nicht laufend löschen.
+- Code, comments, log messages and docs in English. Game texts stay translated in `strings.lua`.
+- Do not keep API results across frames, copy numbers right away.
+- Query components only if the entity still exists and matches the vehicle type.
+- Create window parts once and only relabel them afterwards, do not delete them continuously.

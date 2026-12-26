@@ -1,8 +1,8 @@
--- Reine Rechnung ohne Spiel-API: fasst Wartende zu Ketten zusammen.
+-- Pure computation without game API: groups waiting vehicles into chains.
 local chains = {}
 
--- stuck: { [Fahrzeug] = steht seit }, blockerOf: { [Fahrzeug] = steht wegen }
--- Ergebnis: Liste aus { root, mutual, since, waiting = { Fahrzeuge, naechstes zuerst } }
+-- stuck: { [vehicle] = standing since }, blockerOf: { [vehicle] = standing because of }
+-- Result: list of { root, mutual, since, waiting = { vehicles, closest first } }
 function chains.group(stuck, blockerOf)
 	local byRoot, list = {}, {}
 	for id, since in pairs(stuck) do
@@ -11,7 +11,7 @@ function chains.group(stuck, blockerOf)
 		while blockerOf[current] do
 			local ahead = blockerOf[current]
 			if seen[ahead] then
-				-- Kreis: alle darin blockieren sich gegenseitig, kleinste Nummer vertritt ihn
+				-- Cycle: all of them block each other, the smallest id represents it
 				mutual, current = {}, ahead
 				for i = seen[ahead], #order do
 					mutual[order[i]] = true
@@ -42,7 +42,7 @@ function chains.group(stuck, blockerOf)
 		end)
 		group.depth = nil
 	end
-	-- Groesste Staus zuerst, danach die aeltesten
+	-- Biggest jams first, then the oldest
 	table.sort(list, function(a, b)
 		if #a.waiting ~= #b.waiting then return #a.waiting > #b.waiting end
 		if a.since ~= b.since then return a.since < b.since end

@@ -1,5 +1,5 @@
--- Laeuft nur in der Oberflaeche: liest das Spiel, aendert nichts daran und
--- speichert nichts im Spielstand. Deshalb gibt es weder update noch save/load.
+-- Runs in the UI only: reads the game, changes nothing and
+-- stores nothing in the savegame. Hence no update and no save/load.
 local scan = require "stau_melder/scan"
 local window = require "stau_melder/window"
 
@@ -10,7 +10,7 @@ function data()
 	return {
 		guiUpdate = function()
 			local config = game.config.stauMelder
-			-- Nach mehreren Fehlern lieber abschalten als das Log fuellen
+			-- After several errors, rather switch off than flood the log
 			if not config or errors >= 5 then return end
 			local ok, err = pcall(function()
 				window.settle()
@@ -19,7 +19,7 @@ function data()
 			if not ok then
 				errors = errors + 1
 				run = {}
-				print("[Stau-Melder] Fehler: " .. tostring(err))
+				print("[Stau-Melder] Error: " .. tostring(err))
 			end
 		end,
 	}

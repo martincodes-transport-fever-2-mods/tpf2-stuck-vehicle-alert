@@ -1,16 +1,16 @@
--- Lernt je Linie, wie lange Fahrzeuge unterwegs ueblicherweise warten.
--- Reine Rechnung ohne Spiel-API, alle Zeiten in Millisekunden Spielzeit.
+-- Learns per line how long vehicles usually wait on the way.
+-- Pure computation without game API, all times in milliseconds of game time.
 local patience = {}
 
-patience.START = 90000      -- Grenze, solange die Linie noch kaum gemessen ist
+patience.START = 90000      -- limit while the line has hardly been measured
 local MIN, MAX = 60000, 300000
-local FACTOR = 2.5          -- gemeldet wird ab dem Zweieinhalbfachen des Ueblichen
-local ENOUGH = 5            -- so viele Wartezeiten braucht eine Linie
-local SHORTEST = 10000      -- kurzes Abbremsen zaehlt nicht als Warten
-local LONGEST = MAX / FACTOR -- ein einzelner langer Stau verzerrt den Durchschnitt so kaum
+local FACTOR = 2.5          -- reported from two and a half times the usual
+local ENOUGH = 5            -- number of waits a line needs
+local SHORTEST = 10000      -- briefly slowing down does not count as waiting
+local LONGEST = MAX / FACTOR -- so a single long jam hardly distorts the average
 local WEIGHT = 1 / 20
 
--- Ein Fahrzeug ist nach duration wieder angefahren
+-- A vehicle started moving again after duration
 function patience.learn(lines, line, duration)
 	if line < 0 or duration < SHORTEST then return end
 	local entry = lines[line] or { n = 0, average = 0 }
