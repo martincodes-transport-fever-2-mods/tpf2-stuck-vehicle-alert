@@ -6,7 +6,7 @@ A mod for **Transport Fever 2** that tells you when vehicles are stuck, why, and
 
 If a vehicle stands still outside a station for an unusually long time, a red button "Stuck: 2" appears at the top next to the game's warnings. Click it for the list, click the symbol in a row to jump to the vehicle.
 
-With the [Notifier](https://github.com/martincodes-transport-fever-2-mods/tpf2-notifier) mod active, the jams appear there as important messages instead of the own button and window.
+With the [Notification Center](https://github.com/martincodes-transport-fever-2-mods/tpf2-notifier) mod active, the jams appear there as important messages instead of the own button and window.
 
 - **Chains instead of single reports:** if three trains are standing and two of them only wait for the first, you get one entry: the first train, its cause, and the two behind it.
 - **Not reported:** stops at stations, vehicles in the depot, vehicles you stopped yourself (unless they block others).
