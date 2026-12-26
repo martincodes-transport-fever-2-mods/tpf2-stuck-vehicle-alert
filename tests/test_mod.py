@@ -112,7 +112,16 @@ reset(); game.config.stauMelder.railOnly=true; add(53,{carrier=0}); play(215); a
 -- Automatic: a single truck at the loading station is normal, report only with a queue
 game.config.stauMelder.minutes=false; reset(); add(72,{carrier=0,approaching=true}); play(200); assert(not button().visible,"single truck reported"); play(200); assert(not button().visible,"single truck reported after 6 min")
 reset(); add(73,{carrier=0,approaching=true,edges={70,71},pos=.9}); add(74,{carrier=0,edges={70,71},pos=.4}); play(200); assert(button().visible and text(1):find("F74",1,true),"queue missing")
-reset(); game.config.stauMelder.minutes=false; add(71,{line=900}); play(75); assert(not button().visible); play(40); assert(button().visible)
+-- Automatic: a single waiting train is normal traffic, whatever it waits for, and only reported after 5 min
+for name,front in pairs{clear={},moving={speed=9},stopping={}} do
+ reset(); add(75); if name~="clear" then add(76,front); blocked={[75]=76} end
+ for i=1,28 do if name=="stopping" then PLACE[76]={i*100,0,0} end; play(10); assert(not button().visible,"single train reported too early: "..name.." "..i*10) end
+ if name=="stopping" then E[76].MOVE_PATH.dyn.speed=9 end; play(40); assert(button().visible,"single train never reported: "..name) end
+-- Two trains behind one, trains blocking each other and a train without a path are reported as before
+reset(); add(77,{speed=9}); add(78); add(79); blocked={[78]=77,[79]=77}; play(120); assert(button().visible,"two waiting trains")
+reset(); add(78); add(79); blocked={[78]=79,[79]=78}; play(120); assert(button().visible,"mutual")
+reset(); add(78,{noPath=true}); play(120); assert(button().visible,"no path")
+reset(); game.config.stauMelder.minutes=false; add(71,{line=900,carrier=0}); play(75); assert(not button().visible); play(40); assert(button().visible)
 local function drive() E[71].MOVE_PATH.dyn.speed=9; PLACE[71]={PLACE[71][1]+100,0,0}; play(15) end
 drive()
 for i=1,6 do E[71].MOVE_PATH.dyn.speed=0; play(80); assert(not button().visible); drive() end

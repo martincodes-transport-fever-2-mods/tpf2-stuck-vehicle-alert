@@ -19,7 +19,7 @@ With the [Notification Center](https://github.com/martincodes-transport-fever-2-
 | Report after | Automatic, or 1 / 2 / 3 / 5 / 10 minutes of game time at normal speed | Automatic |
 | Vehicles | All / Trains only | All |
 
-**Automatic** measures how long the vehicles of each line usually wait and reports a vehicle once it has been standing for two and a half times as long, but never before 1 minute and always after 5. Lines without enough measurements use 90 seconds. A single road vehicle waiting for a free place at a station is normal and only reported when others are stuck behind it; choose a fixed time to see those too. Measuring starts again after loading a game.
+**Automatic** measures how long the vehicles of each line usually wait and reports a vehicle once it has been standing for two and a half times as long, but never before 1 minute and always after 5. Lines without enough measurements use 90 seconds. A single road vehicle waiting for a free place at a station is normal and only reported when others are stuck behind it; choose a fixed time to see those too. A single train waiting for a clear track or for the train in front is reported after 5 minutes. Measuring starts again after loading a game.
 
 **Which causes can be recognised**
 
